@@ -1022,7 +1022,10 @@ impl LauncherUi {
             self.last_detect = now;
             self.backend.send(Command::Detect);
         }
+        // With installs and updates hidden nothing can act on a check, and the backend answers
+        // one with a fresh app list, which rescans the apps: asking every frame never settles.
         if let Some(every) = self.settings.check_every.seconds()
+            && self.surfaces.installs
             && !self.checking
             && update_check_due(self.settings.last_check, now, every)
         {
@@ -2218,6 +2221,23 @@ mod tests {
     /// Counts the `Install` commands in `sent`, ignoring every other command.
     fn installs(sent: &RefCell<Vec<Command>>) -> usize {
         sent.borrow().iter().filter(|command| matches!(command, Command::Install { .. })).count()
+    }
+
+    #[test]
+    fn gradespace_asks_for_one_update_check_at_start_while_installs_are_hidden() {
+        let sent = Rc::new(RefCell::new(Vec::new()));
+        let settings = Settings { language: "en".into(), notify: false, ..Settings::default() };
+        let ctx = egui::Context::default();
+        crate::framework::install_headless(&ctx);
+        let mut ui = LauncherUi::new(&ctx, Box::new(Recorder { sent: sent.clone() }), settings);
+        assert!(!ui.surfaces.installs);
+        for time in 0..5 {
+            ui.logic(&ctx, &mut NoHost);
+            frame(&mut ui, &ctx, f64::from(time));
+        }
+        let checks = sent.borrow().iter().filter(|c| matches!(c, Command::CheckForUpdates { .. })).count();
+        // The one at start loads the built-in app list; a check every frame never settles.
+        assert_eq!(checks, 1, "sent: {:?}", sent.borrow());
     }
 
     #[test]

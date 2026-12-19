@@ -12,7 +12,8 @@ const CACHE_KEY: &str = "artcraft-launcher.signed-catalog.v1";
 static CHECKED: AtomicBool = AtomicBool::new(false);
 
 pub async fn refresh_once() {
-    if CHECKED.swap(true, Ordering::SeqCst) {
+    // Gradespace Suite v0.1 uses the catalog built in and fetches none.
+    if !artcraft_launcher_core::gradespace::HOSTED_CATALOG || CHECKED.swap(true, Ordering::SeqCst) {
         return;
     }
     let storage = web_sys::window().and_then(|w| w.local_storage().ok().flatten());

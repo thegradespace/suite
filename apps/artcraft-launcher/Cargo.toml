@@ -71,3 +71,7 @@ rfd = { version = "=0.17.2", default-features = false, features = ["xdg-portal",
 [build-dependencies]
 # Icon + VERSIONINFO for artcraft-launcher.exe; build.rs only uses it when targeting Windows.
 winresource = "0.1"
+
+[dev-dependencies]
+# Upstream's tests run against upstream's app list (core feature `upstream-test-catalog`).
+artcraft-launcher-core = { workspace = true, features = ["upstream-test-catalog"] }

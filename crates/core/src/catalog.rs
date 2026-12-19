@@ -65,9 +65,10 @@ impl CraftApp {
         self.kind == AppKind::Official && self.id != LAUNCHER_ID
     }
 
-    /// `ai.storyteller.<id>`: macOS bundle id, Flatpak id and Linux desktop-file id.
+    /// `com.gradespace.<id>` unless the catalog names one: macOS bundle id, Flatpak id and Linux
+    /// desktop-file id.
     pub fn bundle_id(&self) -> String {
-        self.bundle.map_or_else(|| format!("ai.storyteller.{}", self.id), str::to_string)
+        self.bundle.map_or_else(|| crate::gradespace::default_bundle_id(self.id), str::to_string)
     }
 
     pub fn releases_url(&self) -> String {
@@ -78,9 +79,9 @@ impl CraftApp {
         format!("https://github.com/{}", self.repo)
     }
 
-    /// The app's website: its page on getartcraft.com, or a community app's own site.
+    /// The app's website: the one its catalog entry names, or Gradespace's.
     pub fn website(&self) -> String {
-        self.site.map_or_else(|| format!("https://getartcraft.com/apps/{}", self.id), str::to_string)
+        self.site.map_or_else(|| crate::gradespace::WEBSITE_URL.to_string(), str::to_string)
     }
 
     /// Whether the launcher installs this app from a `kind` package.
@@ -149,7 +150,7 @@ const fn app(
         former_names: &[],
         mac_bundle_name: None,
         kind: AppKind::Official,
-        publisher: "ArtCraft",
+        publisher: crate::gradespace::COMPANY,
         msi_publisher: None,
         bundle: None,
         former_bundles: &[],
@@ -161,44 +162,46 @@ const fn app(
 // The bundled suite, in website display order, then the approved community apps.
 include!(concat!(env!("OUT_DIR"), "/catalog.rs"));
 
-/// The Apple Developer team that signs every official Craft App and ArtCraft Launcher (Learning
-/// Machines LLC): the macOS side of the Windows publisher check.
-pub const ARTCRAFT_TEAM_ID: &str = "DJ6XS33FX8";
+/// The Apple Developer team that signs the Suite and every official app (Gradespace Ltd): the
+/// macOS side of the Windows publisher check. The name is upstream's, kept so merges stay small.
+pub const ARTCRAFT_TEAM_ID: &str = crate::gradespace::MAC_TEAM_ID;
 
-/// ArtCraft's website.
-pub const WEBSITE_URL: &str = "https://getartcraft.com";
-/// The GitHub account every official Craft App's repository lives under. The release feed can
-/// only move an app within it; a community app installs from its own repo, pinned in [`SUITE`].
-pub const GITHUB_OWNER: &str = "storytold";
-/// ArtCraft on GitHub: every Craft App's source.
-pub const GITHUB_URL: &str = "https://github.com/storytold";
-/// ArtCraft's social accounts: (service, URL). Shown as small icons, less prominent than Discord.
-pub const SOCIAL: [(&str, &str); 5] = [
-    ("X", "https://x.com/get_artcraft"),
-    ("Instagram", "https://www.instagram.com/officialartcraftstudios"),
-    ("LinkedIn", "https://www.linkedin.com/company/artcraft-ai"),
-    ("YouTube", "https://www.youtube.com/@OfficialArtcraftStudios"),
-    ("TikTok", "https://www.tiktok.com/@artcraft.studios"),
-];
+/// Gradespace's website.
+pub const WEBSITE_URL: &str = crate::gradespace::WEBSITE_URL;
+/// The GitHub account every official app's repository lives under. The release feed can only
+/// move an app within it; a community app installs from its own repo, pinned in [`SUITE`].
+/// Gradespace's, except in a test build on upstream's app list, whose apps live under upstream's.
+pub const GITHUB_OWNER: &str = if crate::hosted_catalog::UPSTREAM_TEST_CATALOG { UPSTREAM_TEST_OWNER } else { crate::gradespace::GITHUB_OWNER };
+/// Where the official apps of upstream's test app list live (`tests/fixtures/upstream-catalog`).
+const UPSTREAM_TEST_OWNER: &str = "storytold"; // gs-allow: test fixture owner, used only with `upstream-test-catalog`
+/// Gradespace on GitHub: every app's source.
+pub const GITHUB_URL: &str = "https://github.com/thegradespace";
+/// Social accounts: (service, URL), shown as small icons. Gradespace lists none yet.
+pub const SOCIAL: [(&str, &str); 0] = [];
 
-/// The ArtCraft community on Discord.
+/// Upstream's community chat. Gradespace has none: every control that opens it is hidden
+/// ([`crate::gradespace::surfaces::COMMUNITY_LINKS`]), and the value stays only so upstream's
+/// code compiles unchanged. Allow-listed in `scripts/gs-brand-check.sh` for that reason.
 pub const DISCORD_URL: &str = "https://discord.gg/artcraft";
-/// Deep link into the Discord application for the ArtCraft server invite.
+/// Deep link into the Discord application for that invite; hidden for the same reason.
 pub const DISCORD_APP_URL: &str = "discord://-/invite/artcraft";
 
-/// ArtCraft Launcher itself, described like a Craft App so it can update itself with the same
-/// machinery (asset names `artcraft-launcher-<ver>-…`, bundle id `ai.storyteller.artcraft-launcher`,
-/// `ArtCraft Launcher.app`). Not part of [`SUITE`].
-pub const LAUNCHER: CraftApp = app(
-    "artcraft-launcher",
-    "ArtCraft Launcher",
-    "Installs and updates the Craft App Suite",
-    [[0x0b, 0x0b, 0x0c], [0x0b, 0x0b, 0x0c], [0xf2, 0xf1, 0xee]],
-    "storytold/craft-launcher",
-);
+/// The Suite itself, described like an app so it could update itself with the same machinery
+/// (asset names `artcraft-launcher-<ver>-…`, which stay upstream's until the binaries are
+/// renamed; bundle id `com.gradespace.suite`; `Gradespace Suite.app`). Not part of [`SUITE`].
+pub const LAUNCHER: CraftApp = CraftApp {
+    bundle: Some(crate::gradespace::BUNDLE_ID),
+    ..app(
+        "artcraft-launcher",
+        crate::gradespace::PRODUCT,
+        "Opens the Gradespace apps",
+        [[0x24, 0x1a, 0xd0], [0x24, 0x1a, 0xd0], [0x9d, 0x97, 0xff]],
+        crate::gradespace::LAUNCHER_REPO,
+    )
+};
 
-/// The launcher's own repo, checked so it can say when a newer launcher is out.
-pub const LAUNCHER_REPO: &str = "storytold/craft-launcher";
+/// The Suite's own repo, checked so it can say when a newer version is out.
+pub const LAUNCHER_REPO: &str = crate::gradespace::LAUNCHER_REPO;
 /// The launcher's own asset stem.
 pub const LAUNCHER_ID: &str = "artcraft-launcher";
 
@@ -310,7 +313,7 @@ mod tests {
         assert_eq!(app.kind, AppKind::Official);
         assert_eq!(app.repo, "storytold/texturecraft");
         assert_eq!(app.bundle_id(), "ai.storyteller.texturecraft");
-        assert_eq!(app.website(), "https://getartcraft.com/apps/texturecraft");
+        assert_eq!(app.website(), "https://thegradespace.com");
         assert_eq!(app.mac_team, Some(ARTCRAFT_TEAM_ID));
     }
 
@@ -344,7 +347,7 @@ mod tests {
         assert_eq!(ca.kind, AppKind::Official);
         assert_eq!(ca.repo, "storytold/craft-anything");
         assert_eq!(ca.bundle_id(), "ai.storyteller.craft-anything");
-        assert_eq!(ca.website(), "https://getartcraft.com/apps/craft-anything");
+        assert_eq!(ca.website(), "https://thegradespace.com");
         assert_eq!(ca.mac_team, Some(ARTCRAFT_TEAM_ID));
     }
 
@@ -353,8 +356,8 @@ mod tests {
         let pdf = CraftApp::by_id("pdfcraft").unwrap();
         assert_eq!(pdf.stems().collect::<Vec<_>>(), ["pdfcraft", "printcraft"]);
         assert_eq!(pdf.names().collect::<Vec<_>>(), ["PdfCraft", "PrintCraft"]);
-        assert_eq!(pdf.website(), "https://getartcraft.com/apps/pdfcraft");
-        assert_eq!(CraftApp::by_id("wordcraft").unwrap().website(), "https://getartcraft.com/apps/wordcraft");
+        assert_eq!(pdf.website(), "https://thegradespace.com");
+        assert_eq!(CraftApp::by_id("wordcraft").unwrap().website(), "https://thegradespace.com");
     }
 
     /// Apps can specify custom macOS bundle names and platform support.

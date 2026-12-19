@@ -1,3 +1,4 @@
+// gs-allow-file: the Extensions page is hidden (gradespace::surfaces::EXTENSIONS) and http.rs refuses craft.ing (EXTENSIONS_OFF).
 //! The Discover storefront: what the Extensions page shows under its toolbar while nothing is
 //! searched, filtered or sorted. From the top: the Top rated and New charts once listings have
 //! ratings, the kinds of listing as tabs, one rail of cards per kind (per category inside one

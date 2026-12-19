@@ -88,7 +88,7 @@ pub fn parse(body: &[u8], app: &CraftApp, release: &Release) -> Result<Descripto
     if body.is_empty() || body.len() > MAX_MANIFEST_BYTES {
         return Err("the nightly descriptor is empty or exceeds its size limit".into());
     }
-    if app.kind != AppKind::Official || !app.repo.starts_with("storytold/") || !release::is_nightly(release) {
+    if app.kind != AppKind::Official || !app.repo.starts_with(&format!("{}/", crate::catalog::GITHUB_OWNER)) || !release::is_nightly(release) {
         return Err("the selected release is not an official published nightly".into());
     }
     let manifests: Vec<_> = release.assets.iter().filter(|a| a.name == MANIFEST_NAME).collect();

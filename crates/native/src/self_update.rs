@@ -1,6 +1,8 @@
-//! ArtCraft Launcher updating itself.
+//! The Suite updating itself.
 //!
-//! Delegated to [`craft_update::self_update`].
+//! Delegated to [`craft_update::self_update`]. Off in Gradespace Suite v0.1
+//! ([`artcraft_launcher_core::gradespace::SELF_UPDATE`]): craft-update's launcher entry names
+//! upstream's repository, so nothing here may download until the Suite has releases of its own.
 
 use std::ffi::OsString;
 
@@ -25,9 +27,10 @@ pub fn current() -> Option<Install> {
     craft_update::self_update::current(&craft_update::suite::LAUNCHER)
 }
 
-/// Whether this copy can update itself: [`current`] finds it and, on Windows, it is signed.
+/// Whether this copy can update itself: updating itself is on, [`current`] finds it and, on
+/// Windows, it is signed.
 pub fn is_self_updating() -> bool {
-    craft_update::self_update::is_self_updating(&craft_update::suite::LAUNCHER)
+    artcraft_launcher_core::gradespace::SELF_UPDATE && craft_update::self_update::is_self_updating(&craft_update::suite::LAUNCHER)
 }
 
 fn to_update_paths(paths: &Paths) -> craft_update::Paths {
@@ -103,7 +106,7 @@ pub fn update(
     let update_release = to_update_release(release, repo);
     let update_platform = to_update_platform(platform);
     let update_paths = to_update_paths(paths);
-    let update_http = craft_update::Http::new("ArtCraft-Launcher/SelfUpdate")?;
+    let update_http = craft_update::Http::new("Gradespace-Suite/SelfUpdate")?;
     let mut update_phase = |p: craft_update::JobPhase| {
         phase(match p {
             craft_update::JobPhase::Downloading { done, total } => JobPhase::Downloading { done, total },

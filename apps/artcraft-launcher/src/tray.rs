@@ -56,6 +56,7 @@ impl Tray {
         let show = MenuItem::new(i18n::t("Show ArtCraft Launcher"), true, None);
         let check = MenuItem::new(i18n::t("Check for Updates"), true, None);
         use artcraft_launcher_core::catalog::{GITHUB_URL, WEBSITE_URL};
+        // gs-allow: translation key only; the item opens catalog::WEBSITE_URL and the brand layer shows our address.
         let website = MenuItem::new(i18n::t("Visit getartcraft.com"), true, None);
         let github = MenuItem::new(i18n::t("ArtCraft on GitHub"), true, None);
         let discord = MenuItem::new(i18n::t("Join the ArtCraft Discord"), true, None);
@@ -109,6 +110,7 @@ impl Tray {
         let labels = vec![
             (show, "Show ArtCraft Launcher"),
             (check, "Check for Updates"),
+            // gs-allow: translation key only; the item opens catalog::WEBSITE_URL and the brand layer shows our address.
             (website, "Visit getartcraft.com"),
             (github, "ArtCraft on GitHub"),
             (discord, "Join the ArtCraft Discord"),

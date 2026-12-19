@@ -37,14 +37,17 @@ fn cold_warm_manual_scheduled_and_failed_catalog_refresh_never_contact_github() 
     let (_temp, mut backend, requests) = setup();
     let mode = Arc::new(AtomicUsize::new(0));
     let reply_mode = mode.clone();
+    // Upstream served a catalog reconciled minutes before; the checked-in fixture is older than a
+    // listing stays current, so the test is served a copy reconciled now.
+    let (catalog, signature) = artcraft_launcher_core::hosted_catalog::fresh_upstream_test_catalog(crate::now());
     backend.http = Some(Http::new().unwrap().without_token().with_test_transport(requests.clone(), move |url, _| {
         if reply_mode.load(Ordering::SeqCst) == 1 {
             return Err(FeedError::failed("offline"));
         }
         match url {
-            CATALOG_URL => Ok(Some(BUILD_CATALOG_TOML.to_vec())),
+            CATALOG_URL => Ok(Some(catalog.clone())),
             SIGNATURE_URL if reply_mode.load(Ordering::SeqCst) == 2 => Ok(Some(b"bad signature".to_vec())),
-            SIGNATURE_URL => Ok(Some(BUILD_CATALOG_SIG.to_vec())),
+            SIGNATURE_URL => Ok(Some(signature.clone())),
             _ => panic!("background transport asked GitHub: {url}"),
         }
     }));

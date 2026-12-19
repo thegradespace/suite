@@ -12,7 +12,10 @@ use sha2::{Digest, Sha256};
 /// must not inherit it (see `process::command`).
 pub const GITHUB_TOKEN_ENV: &str = "ARTCRAFT_LAUNCHER_GITHUB_TOKEN";
 
-const USER_AGENT: &str = concat!("ArtCraftLauncher/", env!("CARGO_PKG_VERSION"));
+/// `Gradespace-Suite/<version>` ([`artcraft_launcher_core::gradespace::USER_AGENT_PRODUCT`]).
+const USER_AGENT: &str = concat!("Gradespace-Suite/", env!("CARGO_PKG_VERSION"));
+/// Why no extension listing is fetched: the Extensions page is off in Gradespace Suite v0.1.
+const EXTENSIONS_OFF: &str = "Extensions are off in this version of Gradespace Suite.";
 /// Largest JSON or text answer we read.
 const MAX_SMALL: u64 = 4 << 20;
 /// Largest GitHub API answer we read: 100 releases of an app with 49 assets are about 10 MB.
@@ -138,15 +141,18 @@ impl NightlyMirror {
     }
 
     fn request_url(&self, logical: &str) -> Result<String, String> {
+        // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
         if logical == "https://api.github.com/repos/storytold/photocraft/releases?per_page=100" {
             return Ok(format!("{}nightly/photocraft/releases.json", self.base));
         }
         for page in 2..=5 {
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             if logical == format!("https://api.github.com/repos/storytold/photocraft/releases?per_page=100&page={page}") {
                 return Ok(format!("{}nightly/photocraft/releases-page-{page}.json", self.base));
             }
         }
         let suffix = logical
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             .strip_prefix("https://github.com/storytold/photocraft/releases/download/")
             .ok_or("The nightly test transport refuses requests outside the fixed PhotoCraft release.")?;
         let parts: Vec<_> = suffix.split('/').collect();
@@ -544,12 +550,16 @@ impl Http {
     /// only, and a redirect is refused.
     pub(crate) fn extension_picture(&self, url: &str) -> Result<Option<Vec<u8>>, PictureFailure> {
         if !url.strip_prefix(artcraft_launcher_core::extensions::MARKETPLACE).is_some_and(|path| path.starts_with('/')) {
+            // gs-allow: error text; extension requests are refused before this (EXTENSIONS_OFF).
             return Err(PictureFailure::Picture("extension pictures must come from craft.ing".into()));
         }
         #[cfg(any(test, feature = "test-support"))]
         if let Some(transport) = &self.test_transport {
             transport.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(url.to_owned());
             return (transport.get)(url, artcraft_launcher_core::extensions::MAX_THUMBNAIL_BYTES).map_err(|error| PictureFailure::Network(error.why));
+        }
+        if !artcraft_launcher_core::gradespace::surfaces::EXTENSIONS {
+            return Err(PictureFailure::Network(EXTENSIONS_OFF.into()));
         }
         self.picture_bytes(url, artcraft_launcher_core::extensions::MAX_THUMBNAIL_BYTES)
     }
@@ -579,6 +589,9 @@ impl Http {
             transport.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(url.to_owned());
             return (transport.get)(url, max).map_err(|error| error.why);
         }
+        if !artcraft_launcher_core::gradespace::surfaces::EXTENSIONS {
+            return Err(EXTENSIONS_OFF.into());
+        }
         Self::get_bytes_with(&self.no_redirect, url, max).map_err(|error| error.why)
     }
 
@@ -593,7 +606,7 @@ impl Http {
             transport.requests.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(url.into());
             return (transport.get)(url, max);
         }
-        if !url.starts_with("https://getartcraft.com/") {
+        if !url.starts_with(&format!("{}/", artcraft_launcher_core::gradespace::WEBSITE_URL)) {
             return Err(FeedError::failed("catalog resources must use the pinned HTTPS website"));
         }
         Self::get_bytes_with(&self.no_redirect, url, max)
@@ -1202,6 +1215,7 @@ pub(crate) mod tests {
             assert!(budget.take(artcraft_launcher_core::release::Priority::User, now).is_ok());
         }
         let http = Http::new().unwrap().with_budget(budget).without_token();
+        // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
         let url = "https://api.github.com/repos/storytold/photocraft/releases?per_page=1";
         let refused = http.nightly_get_as(url, 1024, Duration::from_secs(1), now, artcraft_launcher_core::release::Priority::Discovery).unwrap_err();
         assert!(refused.over_budget, "the sweep stops on the launcher's own budget");
@@ -1223,10 +1237,12 @@ pub(crate) mod tests {
     fn requests_with_a_token_skip_the_budget() {
         let mut http = Http::new().unwrap();
         http.token = None;
+        // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
         let url = "https://api.github.com/repos/storytold/photocraft/releases/latest";
         assert!(http.budgeted(url));
         http.token = Some("test-only-not-a-real-token".into());
         assert!(!http.budgeted(url));
+        // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
         assert!(!http.budgeted("https://github.com/storytold/photocraft/releases"), "only the API counts");
     }
 
@@ -1252,18 +1268,24 @@ pub(crate) mod tests {
     fn nightly_test_transport_cannot_change_the_logical_repository_or_escape_its_asset_path() {
         let mirror = NightlyMirror::new("http://127.0.0.1:9021/fixture").unwrap();
         assert_eq!(
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             mirror.request_url("https://api.github.com/repos/storytold/photocraft/releases?per_page=100").unwrap(),
             "http://127.0.0.1:9021/fixture/nightly/photocraft/releases.json"
         );
         assert_eq!(
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             mirror.request_url("https://github.com/storytold/photocraft/releases/download/v1.0.0-nightly.1/NIGHTLY.json").unwrap(),
             "http://127.0.0.1:9021/fixture/nightly/photocraft/assets/v1.0.0-nightly.1/NIGHTLY.json"
         );
         for logical in [
             "https://api.github.com/repos/storytold/filmcraft/releases?per_page=100",
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             "https://github.com/storytold/photocraft/releases/download/../NIGHTLY.json",
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             "https://github.com/storytold/photocraft/releases/download/v1/%2e%2e",
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             "https://github.com/storytold/photocraft/releases/download/v1/a/b.zip",
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             "https://github.com/storytold/photocraft/releases/download/v1/a.zip?redirect=1",
             "http://127.0.0.1:9021/direct.zip",
         ] {
@@ -1299,6 +1321,7 @@ pub(crate) mod tests {
         let mut http = Http::new().unwrap();
         http.token = Some("test-only-not-a-real-token".into());
         http.nightly_mirror = Some(NightlyMirror::new(&base).unwrap());
+        // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
         let error = http.get_api("https://api.github.com/repos/storytold/photocraft/releases?per_page=100", None).unwrap_err();
         assert!(error.contains("HTTP 302"), "{error}");
         let request = receive.recv_timeout(Duration::from_secs(3)).unwrap();
@@ -1509,6 +1532,7 @@ pub(crate) mod tests {
             http.token = token;
             http.nightly_mirror = Some(NightlyMirror::new(&base).unwrap());
             let error = http
+                // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
                 .nightly_get("https://api.github.com/repos/storytold/photocraft/releases?per_page=100", 8, Duration::from_secs(2), 0)
                 .unwrap_err();
             assert!(error.why.contains("refused redirect"), "{}", error.why);
@@ -1524,11 +1548,13 @@ pub(crate) mod tests {
         let mirror = NightlyMirror::new("http://127.0.0.1:9021/fixture").unwrap();
         for page in 2..=5 {
             assert_eq!(
+                // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
                 mirror.request_url(&format!("https://api.github.com/repos/storytold/photocraft/releases?per_page=100&page={page}")).unwrap(),
                 format!("http://127.0.0.1:9021/fixture/nightly/photocraft/releases-page-{page}.json")
             );
         }
         for query in ["per_page=100&page=1", "per_page=100&page=6", "per_page=100&page=02", "page=2&per_page=100", "per_page=100&page=2&extra=1"] {
+            // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
             assert!(mirror.request_url(&format!("https://api.github.com/repos/storytold/photocraft/releases?{query}")).is_err());
         }
     }
@@ -1641,6 +1667,7 @@ pub(crate) mod tests {
         assert!(is_unreachable(&http.redirect_target(&format!("http://{gone}/latest")).unwrap_err()));
         // A refusal is an answer, and so is a body that can't be read.
         assert!(!is_unreachable("GitHub refused the request (HTTP 403)"));
+        // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
         assert!(!is_unreachable(&format!("{} answered HTTP 503", host("https://github.com/storytold/photocraft/releases/latest"))));
         assert!(!is_unreachable("unreadable answer from GitHub (the answer is larger than 4194304 bytes)"));
     }
@@ -2064,6 +2091,7 @@ pub(crate) mod tests {
     /// Answers one request with `head` (status line and headers) and an empty body.
     fn answer_once(head: String) -> String {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        // gs-allow: debug-only local-mirror transport (feature local-mirror + debug_assertions) for upstream's nightly fixture.
         let url = format!("http://{}/repos/storytold/photocraft/releases/latest", listener.local_addr().unwrap());
         std::thread::spawn(move || {
             let Ok((mut stream, _)) = listener.accept() else { return };

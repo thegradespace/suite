@@ -215,6 +215,10 @@ impl LauncherUi {
             self.toast_from_ui(fmt(tl!("Couldn't change the login item: {e}"), &[("e", &e)]), true);
         }
         self.language_font_warning(ui);
+        // Gradespace has no community chat yet ([`crate::Surfaces::community_links`]).
+        if !self.surfaces.community_links {
+            return;
+        }
         ui.add_space(24.0);
         let t = Tokens::get(ui.ctx());
         ui.label(widgets::heading(tl!("Community"), crate::settings_dialog::scaled(ui, 15.0), t.ink));

@@ -10,6 +10,12 @@ publish = false
 [lints]
 workspace = true
 
+[features]
+# Builds upstream's app list (tests/fixtures/upstream-catalog) in place of ours, so upstream's tests
+# keep exercising the machinery against the apps they name. For tests only: only dev-dependencies
+# enable it, and the desktop app refuses to start when it is on.
+upstream-test-catalog = []
+
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -23,10 +29,13 @@ ed25519-dalek = { version = "2.2", default-features = false, features = ["std", 
 sha2 = "0.10"
 toml = { version = "=1.1.8", default-features = false, features = ["parse", "serde", "std"] }
 
+[dev-dependencies]
+# Upstream's tests in this crate run against upstream's app list (see the feature above).
+artcraft-launcher-core = { path = ".", features = ["upstream-test-catalog"] }
+
 [build-dependencies]
 base64 = "0.22"
 ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "fast", "pem"] }
 serde = { workspace = true }
 sha2 = "0.10"
 toml = { version = "=1.1.8", default-features = false, features = ["parse", "serde", "std"] }
-ureq = { version = "3.5", default-features = false, features = ["rustls-no-provider", "_ring", "gzip", "platform-verifier"] }

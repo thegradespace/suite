@@ -1,4 +1,7 @@
 //! Startup-only signed catalog refresh with an atomic, reverified disk fallback.
+//!
+//! Off in Gradespace Suite v0.1 ([`artcraft_launcher_core::gradespace::HOSTED_CATALOG`]): the
+//! built-in catalog, verified again here, is activated instead, and nothing is fetched.
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::Path;
@@ -21,6 +24,10 @@ struct Saved {
 }
 
 pub fn load_once(http: Option<&Http>, paths: &Paths) {
+    if !artcraft_launcher_core::gradespace::HOSTED_CATALOG {
+        LOADED.call_once(activate_built_in);
+        return;
+    }
     LOADED.call_once(|| {
         let cache = paths.feed_cache().with_file_name("launcher-catalog.json");
         let remote = http.ok_or_else(|| "HTTPS unavailable".to_string()).and_then(|h| {
@@ -70,6 +77,22 @@ pub fn load_once(http: Option<&Http>, paths: &Paths) {
             catalog.activate_with_nightly_icons(icons, nightly_icons);
         }
     });
+}
+
+/// Activates the catalog built into this program, verified again with the pinned key, with its
+/// built-in icons. Nothing is read from the network or from a saved copy.
+fn activate_built_in() {
+    use artcraft_launcher_core::hosted_catalog::{BUILD_CATALOG_SIG, BUILD_CATALOG_TOML};
+    match VerifiedCatalog::verify(BUILD_CATALOG_TOML, BUILD_CATALOG_SIG) {
+        Ok(catalog) => {
+            let icons = catalog
+                .icons()
+                .filter_map(|(id, _, _)| artcraft_launcher_core::catalog::app_icon_png(id).map(|png| (id.to_string(), png.to_vec())))
+                .collect();
+            catalog.activate(icons);
+        }
+        Err(why) => log::error!("the built-in catalog did not verify: {why}; using the compiled app list"),
+    }
 }
 
 fn fetch_cached_icon(http: Option<&Http>, cache: &Path, prefix: &str, url: &str, digest: &str, network_available: &mut bool) -> Option<Vec<u8>> {

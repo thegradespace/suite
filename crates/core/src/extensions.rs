@@ -1,3 +1,4 @@
+// gs-allow-file: the Extensions page is hidden (gradespace::surfaces::EXTENSIONS) and http.rs refuses craft.ing (EXTENSIONS_OFF).
 //! Public craft.ing discovery metadata. The only thing fetched for a listing is a picture that
 //! craft.ing serves itself. A listing leads to its craft.ing project page and to the web links
 //! its publisher gave ([`Listing::links`]), which only ever open in the browser.

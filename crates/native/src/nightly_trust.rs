@@ -7,7 +7,9 @@
 /// deliberately not the catalog's team constant: admitting a row also requires that app's stable
 /// catalog team to equal it, so a change on either side refuses its new Nightly installs until
 /// both are reviewed again.
-pub(crate) const MAC_TEAM: Option<&str> = Some("DJ6XS33FX8");
+///
+/// Gradespace's team (Gradespace Ltd). Gradespace Suite v0.1 offers no Nightly channel.
+pub(crate) const MAC_TEAM: Option<&str> = Some("N8867HXWJ8");
 
 #[cfg(target_os = "linux")]
 pub(crate) struct LinuxSigner<'a> {

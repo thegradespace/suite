@@ -28,6 +28,11 @@ const WARM_UP_AFTER_SECS: f64 = 2.0;
 
 /// The suite's font preview server, used while neither `CRAFT_FONT_PREVIEW_URL` nor the user sets
 /// one. The store keeps it as the host's default and never saves it as the user's choice.
+///
+/// Upstream's server. Unreachable in Gradespace Suite v0.1: with
+/// [`artcraft_launcher_core::gradespace::FONT_STORE`] off there is no store to give it to. Choose a
+/// Gradespace server before turning the font store on.
+// gs-allow: unreachable while gradespace::FONT_STORE is off.
 const DEFAULT_PREVIEW_SERVICE: &str = "https://fonts.artcraft.build";
 
 /// The preview settings in Settings, as shown and typed.
@@ -96,7 +101,9 @@ impl FontsTab {
     /// The process's font catalog and the user's font store.
     pub(crate) fn new() -> FontsTab {
         let catalog = Arc::clone(Catalog::global());
-        let installer: Arc<dyn Installer> = match SuiteStore::for_user(Arc::clone(&catalog)) {
+        // Gradespace Suite v0.1 has no font store: nothing is downloaded or previewed from a server.
+        let store = if artcraft_launcher_core::gradespace::FONT_STORE { SuiteStore::for_user(Arc::clone(&catalog)) } else { None };
+        let installer: Arc<dyn Installer> = match store {
             Some(store) => Arc::new(with_launcher_defaults(store)),
             None => Arc::new(NoStore),
         };

@@ -1,4 +1,4 @@
-//! The signed notices file from getartcraft.com: fetched at launch and at most every
+//! The signed notices file from the website: fetched at launch and at most every
 //! [`REFRESH`] after. The latest verified copy is kept in memory and on disk, and verified again,
 //! with its dates read afresh, every time it is served.
 use std::path::{Path, PathBuf};
@@ -29,6 +29,10 @@ struct Saved {
 /// The current notices: fetched when `http` is given and a refresh is due, else the latest
 /// verified copy. `None` when there is no valid signed file, so nothing is shown.
 pub fn load(http: Option<&Http>, paths: &Paths, now: i64) -> Option<Notices> {
+    // Gradespace Suite v0.1 has no announcements: nothing is fetched, and no copy is served.
+    if !artcraft_launcher_core::gradespace::ANNOUNCEMENTS {
+        return None;
+    }
     // Unit tests never reach the website: a slow answer would push the backend tests past
     // their deadlines.
     let fetched = http

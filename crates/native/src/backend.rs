@@ -545,13 +545,20 @@ impl NativeBackend {
             crate::github_budget::STABLE
         };
         let budget = crate::github_budget::GitHubBudget::load(paths.github_budget(), limit);
-        let http = match Http::new().map(|http| http.with_budget(budget)).and_then(|http| {
-            if channel == artcraft_launcher_core::nightly::InstallChannel::Nightly { http.with_nightly_test_transport() } else { Ok(http) }
-        }) {
-            Ok(h) => Some(h),
-            Err(e) => {
-                log::error!("HTTPS unavailable: {e}");
-                None
+        // Gradespace Suite v0.1 makes no request of its own: with neither switch on there is no
+        // HTTP client at all, so no feature can reach a server by mistake.
+        let http = if !(artcraft_launcher_core::gradespace::NETWORK || artcraft_launcher_core::gradespace::RELEASE_CHECKS) {
+            log::info!("network features are off in this version; using the built-in app list");
+            None
+        } else {
+            match Http::new().map(|http| http.with_budget(budget)).and_then(|http| {
+                if channel == artcraft_launcher_core::nightly::InstallChannel::Nightly { http.with_nightly_test_transport() } else { Ok(http) }
+            }) {
+                Ok(h) => Some(h),
+                Err(e) => {
+                    log::error!("HTTPS unavailable: {e}");
+                    None
+                }
             }
         };
         let source: Option<Arc<dyn ReleaseSource>> = if channel == artcraft_launcher_core::nightly::InstallChannel::Stable {
@@ -1125,12 +1132,14 @@ impl NativeBackend {
                 crate::hosted_catalog::load_once(None, &self.paths);
                 self.shared.emit(Event::CatalogUpdated);
             }
+            // Release checks switched off say so; an HTTPS client that would not start is a failure.
+            let why = if artcraft_launcher_core::gradespace::RELEASE_CHECKS {
+                "secure connections aren't available"
+            } else {
+                artcraft_launcher_core::gradespace::RELEASE_CHECKS_OFF
+            };
             for app in artcraft_launcher_core::hosted_catalog::apps().iter().filter(|a| self.platform.is_none_or(|p| a.runs_on(p.os))) {
-                self.shared.emit(Event::Latest {
-                    app: app.id.to_string(),
-                    latest: LatestRelease::Failed("secure connections aren't available".into()),
-                    from: Origin::GitHub,
-                });
+                self.shared.emit(Event::Latest { app: app.id.to_string(), latest: LatestRelease::Failed(why.into()), from: Origin::GitHub });
             }
             return;
         };
@@ -3594,6 +3603,10 @@ fn native_platform() -> Option<Platform> {
 /// the totals belong to each app's own repo, which the stable catalog names (community apps: their
 /// pinned repo; renamed repos followed through the feed).
 fn count_downloads(shared: &Arc<Shared>, http: &Http, paths: &Paths, feed: Option<&Feed>, platform: Option<Platform>) {
+    // Gradespace Suite v0.1 asks GitHub for nothing it does not need.
+    if !artcraft_launcher_core::gradespace::DOWNLOAD_COUNTS {
+        return;
+    }
     // As in `check_plan`: a backend harness on a stub host never asks production GitHub.
     #[cfg(test)]
     if matches!(&shared.host, HostDetection::Stub(_)) {
@@ -3635,6 +3648,10 @@ impl NativeBackend {
     /// Starts fetching the pictures of an app's details page, unless they are already on their way.
     /// An app without a page, or a name that isn't an app, is ignored.
     fn fetch_screenshots(&self, app: &str) {
+        // Gradespace Suite v0.1 fetches no pictures; its catalog lists none.
+        if !artcraft_launcher_core::gradespace::SCREENSHOTS {
+            return;
+        }
         let Some(details) = artcraft_launcher_core::details::AppDetails::by_id(app) else {
             return;
         };

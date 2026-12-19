@@ -2361,7 +2361,7 @@ fn grid_shows_every_status_and_installs_on_click() {
     // The window has no title bar of its own here (the web build, and the tests).
     assert!(h.query_by_label("Close").is_none());
     // The catalog keeps its footer even in the ready state.
-    h.get_by_label("Discord");
+    h.get_by_label("Website");
     assert!(h.query_all_by_label("Coming soon").count() >= 1);
     h.get_by_label_contains("48 MB of 131 MB");
     h.get_by_label("Update all (2)").click();
@@ -3362,6 +3362,8 @@ fn community_visibility_preference_round_trips_and_defaults_off_for_old_settings
 fn settings_link_to_discord() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
+    // Upstream's community section, which Gradespace hides.
+    h.state_mut().as_mut().unwrap().set_surfaces(artcraft_launcher_ui_egui::Surfaces::ALL);
     h.get_by_label("Settings").click();
     h.run_steps(4);
     h.check_accessibility();
@@ -3415,10 +3417,10 @@ fn links_to_the_website_github_and_each_apps_pages() {
     assert_eq!(h.query_all_by_label("Website").count(), 2, "the app link and suite footer link are both present");
     h.key_press(egui::Key::Escape);
     h.run_steps(2);
-    // Settings › General › Community carries Discord.
+    // Settings › General has no Discord: Gradespace has no community chat yet.
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    h.get_by_label("Open Discord");
+    assert!(h.query_by_label("Open Discord").is_none());
     // The table's … menu also has the app's website and GitHub repo.
     let (mut h, _) = harness(ViewMode::Table, egui::Theme::Dark, true);
     h.run_steps(6);
@@ -3455,7 +3457,8 @@ fn all_opened(h: &mut Harness<'_, Option<LauncherUi>>, label: &str) -> Vec<Strin
 }
 
 #[test]
-/// Settings community/social links and card menu links open their expected pages.
+/// The footer and card menu links open their expected pages, and Gradespace Suite offers no
+/// community chat or social links (it has none yet).
 fn links_open_the_right_pages() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
@@ -3466,19 +3469,16 @@ fn links_open_the_right_pages() {
     h.get_by_label("More actions for PhotoCraft").click();
     h.run_steps(3);
     assert_eq!(click_opens(&mut h, "All releases").as_deref(), Some("https://github.com/storytold/photocraft/releases"));
-    // The always-visible catalog footer also reaches the suite website and Discord.
-    assert_eq!(click_opens(&mut h, "Website").as_deref(), Some("https://getartcraft.com"));
-    assert_eq!(click_opens(&mut h, "Discord").as_deref(), Some("https://discord.gg/artcraft"));
-    assert_eq!(click_opens(&mut h, "GitHub").as_deref(), Some("https://github.com/storytold"));
-    assert_eq!(click_opens(&mut h, "X").as_deref(), Some("https://x.com/get_artcraft"));
-    assert_eq!(click_opens(&mut h, "YouTube").as_deref(), Some("https://www.youtube.com/@OfficialArtcraftStudios"));
-    assert_eq!(click_opens(&mut h, "TikTok").as_deref(), Some("https://www.tiktok.com/@artcraft.studios"));
-    assert_eq!(click_opens(&mut h, "Instagram").as_deref(), Some("https://www.instagram.com/officialartcraftstudios"));
-    assert_eq!(click_opens(&mut h, "LinkedIn").as_deref(), Some("https://www.linkedin.com/company/artcraft-ai"));
-    // The Discord row in Settings › General.
+    // The always-visible catalog footer also reaches Gradespace's website and GitHub.
+    assert_eq!(click_opens(&mut h, "Website").as_deref(), Some("https://thegradespace.com"));
+    assert_eq!(click_opens(&mut h, "GitHub").as_deref(), Some("https://github.com/thegradespace"));
+    for label in ["Discord", "X", "YouTube", "TikTok", "Instagram", "LinkedIn"] {
+        assert!(h.query_by_label(label).is_none(), "the footer offers no {label} link");
+    }
+    // Settings › General has no Discord row.
     h.get_by_label("Settings").click();
     h.run_steps(4);
-    assert_eq!(click_opens(&mut h, "Open Discord").as_deref(), Some("https://discord.gg/artcraft"));
+    assert!(h.query_by_label("Open Discord").is_none());
 }
 
 /// An asset URL can come straight from GitHub's release JSON; it must not reach the opener when
@@ -3517,6 +3517,9 @@ fn hostile_release_asset_urls_never_reach_the_opener() {
 fn discord_link_opens_app_when_discord_is_installed() {
     let (mut h, _) = harness_with_discord(Some(artcraft_launcher_core::catalog::DISCORD_APP_URL));
     h.run_steps(6);
+    // Upstream's Discord row, which Gradespace hides.
+    h.state_mut().as_mut().unwrap().set_surfaces(artcraft_launcher_ui_egui::Surfaces::ALL);
+    h.run_steps(2);
     h.get_by_label("Settings").click();
     h.run_steps(4);
     assert_eq!(click_opens(&mut h, "Open Discord").as_deref(), Some("discord://-/invite/artcraft"));
@@ -5274,13 +5277,14 @@ fn the_rate_limit_notice_never_runs_under_the_footer_links() {
         let checked = h.get_by_label_contains("Checked ").rect();
         // Cut short in a narrow window, but enough of it left to read.
         assert!(notice.width() >= 120.0 && notice.right() <= width, "{width}: notice {notice:?}");
-        // Everything on the footer's right: the website, GitHub and Discord icons and the social icons.
+        // Everything on the footer's right: the website and GitHub icons (Gradespace has no Discord
+        // or social accounts).
         let mut right = Vec::new();
         for label in ["Website", "GitHub", "Discord", "X", "YouTube", "TikTok", "Instagram", "LinkedIn"] {
             // Centred on the notice's line: a card's "GitHub" link scrolled near the footer is not on it.
             right.extend(h.query_all_by_label(label).map(|n| n.rect()).filter(|r| (r.center().y - notice.center().y).abs() < 4.0));
         }
-        assert_eq!(right.len(), 8, "{width}: {right:?}");
+        assert_eq!(right.len(), 2, "{width}: {right:?}");
         assert!(h.query_by_label_contains("Installing for").is_none(), "{width}: the footer no longer names the platform");
         for r in right {
             assert!(!r.intersects(notice), "{width}: notice {notice:?} overlaps {r:?}");

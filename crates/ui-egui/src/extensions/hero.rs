@@ -1,3 +1,4 @@
+// gs-allow-file: the Extensions page is hidden (gradespace::surfaces::EXTENSIONS) and http.rs refuses craft.ing (EXTENSIONS_OFF).
 //! The stage at the top of the Discover storefront: craft.ing's featured listings as cover cards
 //! on an arc (`orbit`), the chosen one in front, with what it is and what a listing can do. On a
 //! wide stage those words stand on the left and the cards on the right, in one row (`about`); on

@@ -49,7 +49,7 @@ A CJK language is drawn with the system's own CJK font (`crates/ui-egui/src/cjk_
 
 ## Offline builds
 
-`crates/core/build.rs` fetches and verifies the signed catalog and app icons from getartcraft.com, and caches them under the Cargo target directory. For an offline or reproducible build, set `ARTCRAFT_CATALOG_DIR` to a pinned snapshot that includes the icons; see [releasing.md](releasing.md#signed-catalog-at-build-and-runtime).
+`crates/core/build.rs` verifies the signed catalog and app icons checked into `crates/core/assets/catalog/` and uses no network; see [releasing.md](releasing.md#signed-catalog-at-build-and-runtime).
 
 ## Previewing launcher UI changes
 

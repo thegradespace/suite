@@ -47,12 +47,16 @@ Packaging facts the code relies on:
 
 ## Signed catalog at build and runtime
 
-For an offline or reproducible build, set `ARTCRAFT_CATALOG_DIR` to a pinned snapshot containing
-`launcher-catalog.toml`, its detached `.sig`, and the `launcher-app-icons/<id>-<sha256>.png`
-files. The build verifies the signature and icon digests. The default network build uses a
-verified cache under the Cargo target directory (or `ARTCRAFT_CATALOG_CACHE_DIR`).
-Windows packaging consumes the verified icons emitted by that exact build, without a second
-network fetch. With `-SkipBuild`, pass `-CatalogOutputDir` if multiple core build outputs exist.
+The catalog is checked into the repo: `crates/core/assets/catalog/launcher-catalog.toml`, its
+detached `.sig`, and `app-icons/<id>.png`. The build verifies the signature against
+`crates/core/assets/launcher-catalog-public-key.pem` and each icon against its digest, and never
+uses the network. After editing the catalog or an icon, re-sign it with
+`scripts/gs-sign-catalog.sh`; the private key lives outside the repo at
+`~/.config/gradespace/suite-catalog-ed25519.pem`. Tests build against the upstream-shaped fixture
+in `crates/core/tests/fixtures/upstream-catalog/` (feature `upstream-test-catalog`, enabled only
+by dev-dependencies; re-sign it with `scripts/gs-sign-catalog.sh --test-fixture`).
+Windows packaging consumes the verified icons emitted by that exact build.
+With `-SkipBuild`, pass `-CatalogOutputDir` if multiple core build outputs exist.
 
 The signed release catalog supplies stable release and Nightly discovery information. Automated
 Nightly installation/update checks intentionally still use the GitHub Nightly verifier, which

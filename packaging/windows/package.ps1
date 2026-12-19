@@ -95,7 +95,7 @@ if (-not $SkipBuild) {
   if ($outputs.Count -eq 1) { $CatalogOutputDir = $outputs[0] }
 }
 if (-not $CatalogOutputDir -or -not (Test-Path -LiteralPath (Join-Path $CatalogOutputDir 'catalog.toml'))) {
-  throw 'Missing verified launcher catalog build output. Build the launcher first (ARTCRAFT_CATALOG_DIR supports offline builds), or pass -CatalogOutputDir for the exact prebuilt binary.'
+  throw 'Missing verified launcher catalog build output. Build the launcher first (the catalog is built in and needs no network), or pass -CatalogOutputDir for the exact prebuilt binary.'
 }
 
 $Bin = Join-Path $TargetDir "$Target\release"

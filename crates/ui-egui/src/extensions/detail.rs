@@ -1,3 +1,4 @@
+// gs-allow-file: the Extensions page is hidden (gradespace::surfaces::EXTENSIONS) and http.rs refuses craft.ing (EXTENSIONS_OFF).
 //! The details dialog of the Extensions page: one listing's facts, text, tags and links, as
 //! craft.ing's catalog gives them, under the header every large dialog shares. It only reads the
 //! listing; its actions open the project page on craft.ing or one of the publisher's own links

@@ -137,6 +137,10 @@ impl WebBackend {
     /// Fetches the pictures of an app's details page, lead first. The browser keeps them in its own
     /// cache, so there is nothing to save here.
     fn fetch_screenshots(&self, app: &str) {
+        // Gradespace Suite v0.1 fetches no pictures; its catalog lists none.
+        if !artcraft_launcher_core::gradespace::SCREENSHOTS {
+            return;
+        }
         let Some(details) = AppDetails::by_id(app) else { return };
         if !self.pictures_busy.borrow_mut().insert(details.id) {
             return;
@@ -165,6 +169,20 @@ impl WebBackend {
     }
 
     fn check(&self) {
+        // Gradespace Suite v0.1 asks no server: every app says checking is off, and the page says
+        // when that was.
+        if !artcraft_launcher_core::gradespace::RELEASE_CHECKS {
+            let mut events = self.events.borrow_mut();
+            for app in artcraft_launcher_core::hosted_catalog::apps() {
+                events.push(Event::Latest {
+                    app: app.id.to_string(),
+                    latest: LatestRelease::Failed(artcraft_launcher_core::gradespace::RELEASE_CHECKS_OFF.into()),
+                    from: Origin::GitHub,
+                });
+            }
+            self.ctx.request_repaint();
+            return;
+        }
         if self.checking.replace(true) {
             return;
         }
@@ -208,7 +226,7 @@ impl WebBackend {
     }
 }
 
-/// The picture at `url` (getartcraft.com), or else the same picture from the GitHub fallback. A
+/// The picture at `url` (the website), or else the same picture from the GitHub fallback. A
 /// picture-specific answer from the fallback is kept, so it doesn't read as a network failure.
 async fn picture_or_fallback(details: &AppDetails, key: &str, url: &str) -> Result<Vec<u8>, PictureError> {
     let primary = match picture(url).await {

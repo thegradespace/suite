@@ -270,6 +270,8 @@ pub struct LauncherUi {
     pub(crate) agent_access: Option<crate::settings_agents_access::AccessDraft>,
     pub(crate) caps: Capabilities,
     pub(crate) flags: FeatureFlags,
+    /// The optional parts of the interface this build shows ([`crate::Surfaces`]).
+    pub(crate) surfaces: crate::Surfaces,
     pub(crate) platform: Option<Platform>,
     pub(crate) checking: bool,
     pub(crate) last_source: Option<Source>,
@@ -467,6 +469,7 @@ impl LauncherUi {
             agent_access: None,
             caps,
             flags,
+            surfaces: crate::Surfaces::default(),
             platform,
             checking: false,
             last_source: None,
@@ -1645,6 +1648,18 @@ impl LauncherUi {
         };
     }
 
+    /// The optional parts of the interface shown ([`crate::Surfaces`]).
+    pub fn surfaces(&self) -> crate::Surfaces {
+        self.surfaces
+    }
+
+    /// Shows or hides the optional parts of the interface: tests of the parts Gradespace hides turn
+    /// them back on with [`crate::Surfaces::ALL`].
+    pub fn set_surfaces(&mut self, surfaces: crate::Surfaces) {
+        self.surfaces = surfaces;
+        self.set_page(self.page);
+    }
+
     /// Override evaluated launcher feature flags (used by preview routes and UI tests).
     pub fn set_feature_flags(&mut self, flags: FeatureFlags) {
         self.flags = flags;
@@ -1677,6 +1692,9 @@ impl LauncherUi {
     /// asks for a frame then, because an idle window draws none.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn warm_up_fonts(&mut self, now: f64) -> Option<std::time::Duration> {
+        if !artcraft_launcher_core::gradespace::surfaces::FONTS {
+            return None;
+        }
         self.fonts.warm_up(now).map(std::time::Duration::from_secs_f64)
     }
 

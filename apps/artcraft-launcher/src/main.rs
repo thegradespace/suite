@@ -50,6 +50,12 @@ fn main() -> ExitCode {
     // First, so the panic report and every start-up warning are recorded (`logging`).
     let logs = logging::install();
     logging::install_panic_hook();
+    // A build that cargo unified with a test's features carries upstream's app list: never release
+    // it. Debug builds still run, so the app's own integration tests can start it.
+    if artcraft_launcher_core::hosted_catalog::UPSTREAM_TEST_CATALOG && !cfg!(debug_assertions) {
+        eprintln!("Gradespace Suite: this is a test build with a test app list. Build it with `cargo build -p artcraft-launcher`.");
+        return ExitCode::FAILURE;
+    }
     let cli: Vec<_> = std::env::args_os().skip(1).collect();
     if cli.iter().any(|arg| arg == "--mock-state" || arg == "--mock-route" || arg == "--mock-capture") {
         let result = mock::run_cli(cli);

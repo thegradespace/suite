@@ -153,6 +153,8 @@ fn hungarian_ui_translates_labels_dates_and_messages() {
 fn check_settings_layout() {
     let mut h = harness_on(ViewMode::Grid, Os::Linux);
     h.run_steps(8);
+    // Upstream's longest General page, with the community section Gradespace hides.
+    h.state_mut().as_mut().unwrap().set_surfaces(artcraft_launcher_ui_egui::Surfaces::ALL);
     h.get_by_label("Beállítások").click();
     h.run_steps(8);
     for (width, height) in [(1180.0, 900.0), (720.0, 500.0), (480.0, 500.0), (1180.0, 900.0)] {

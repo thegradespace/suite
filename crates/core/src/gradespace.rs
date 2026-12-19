@@ -1,0 +1,86 @@
+//! Gradespace Suite: the one place for our names, addresses and the switches that keep v0.1 off
+//! the network.
+//!
+//! This program is a fork of ArtCraft Launcher (storytold/craft-launcher v0.21.0). Upstream's own
+//! values (its GitHub account, website, Discord and services) are replaced here rather than where
+//! they are used, so later upstream changes merge with few conflicts. Features that would reach a
+//! server are not deleted: each has a switch below, off for v0.1, and the interface says plainly
+//! that the feature is off instead of showing an error.
+
+/// The product's name, as people see it.
+pub const PRODUCT: &str = "Gradespace Suite";
+/// The company that publishes it.
+pub const COMPANY: &str = "Gradespace Ltd";
+/// The GitHub account that holds the Suite and every app in it.
+pub const GITHUB_OWNER: &str = "thegradespace";
+/// The Suite's own repository.
+pub const LAUNCHER_REPO: &str = "thegradespace/suite";
+/// Gradespace's website.
+pub const WEBSITE_URL: &str = "https://thegradespace.com";
+/// Where people write for help.
+pub const SUPPORT_EMAIL: &str = "support@thegradespace.com";
+/// The Apple Developer team that signs the Suite and our apps.
+pub const MAC_TEAM_ID: &str = "N8867HXWJ8";
+/// The reverse-DNS prefix of our bundle ids, Flatpak ids and desktop-file ids.
+pub const BUNDLE_PREFIX: &str = "com.gradespace.";
+/// The Suite's own bundle id.
+pub const BUNDLE_ID: &str = "com.gradespace.suite";
+/// The product token of the Suite's HTTP User-Agent (`Gradespace-Suite/<version>`).
+pub const USER_AGENT_PRODUCT: &str = "Gradespace-Suite";
+/// Where a hosted copy of the catalog's icons would live. Nothing is fetched from it in v0.1
+/// ([`HOSTED_CATALOG`] is off): the catalog names it only so its format stays upstream's.
+pub const CATALOG_ICON_BASE: &str = "https://thegradespace.com/suite/app-icons";
+/// Where a hosted copy of the catalog would live, for the same reason.
+pub const CATALOG_URL: &str = "https://thegradespace.com/suite/launcher-catalog.toml";
+/// The catalog's detached signature at that address.
+pub const CATALOG_SIGNATURE_URL: &str = "https://thegradespace.com/suite/launcher-catalog.toml.sig";
+
+/// The single network switch for v0.1. While it is `false` the Suite makes no request of its own:
+/// it opens the apps already on this computer and reads its app list from the copy built in.
+/// Each feature below follows it, except release checks, which have their own switch.
+pub const NETWORK: bool = false;
+
+/// Refreshing the app list from a hosted, signed copy at startup.
+pub const HOSTED_CATALOG: bool = NETWORK;
+/// The announcements and alerts file.
+pub const ANNOUNCEMENTS: bool = NETWORK;
+/// Download totals for each app, from GitHub.
+pub const DOWNLOAD_COUNTS: bool = NETWORK;
+/// Pictures in an app's details.
+pub const SCREENSHOTS: bool = NETWORK;
+/// The font store: its catalogue, downloads and preview server.
+pub const FONT_STORE: bool = NETWORK;
+/// The Suite replacing itself with a newer release.
+pub const SELF_UPDATE: bool = NETWORK;
+/// Looking up our apps' releases on GitHub, which installing and updating need. Off for v0.1
+/// because our app repositories have no releases yet; the Suite opens apps that are installed.
+pub const RELEASE_CHECKS: bool = false;
+
+/// What the interface says where a release check would have answered.
+pub const RELEASE_CHECKS_OFF: &str = "Checking for new versions is off in this version of Gradespace Suite.";
+
+/// The interface's optional pages and Settings sections. Off for v0.1: each is hidden.
+pub mod surfaces {
+    /// The Fonts page and Settings > Fonts.
+    pub const FONTS: bool = super::FONT_STORE;
+    /// The Extensions page, its Settings section and its search results.
+    pub const EXTENSIONS: bool = false;
+    /// Settings > MCP connections (agents).
+    pub const AGENTS: bool = false;
+    /// Settings > API & Local Models (AI connections).
+    pub const AI_CONNECTIONS: bool = false;
+    /// The Developer Build (Nightly) channel and its switch in Settings.
+    pub const NIGHTLY: bool = false;
+    /// Links to a community chat or social accounts. Gradespace has none yet.
+    pub const COMMUNITY_LINKS: bool = false;
+}
+
+/// The bundle id of an app whose catalog entry does not name one: `com.gradespace.<id>`.
+pub fn default_bundle_id(id: &str) -> String {
+    format!("{BUNDLE_PREFIX}{id}")
+}
+
+/// The User-Agent every request the Suite makes would send.
+pub fn user_agent(version: &str) -> String {
+    format!("{USER_AGENT_PRODUCT}/{version}")
+}

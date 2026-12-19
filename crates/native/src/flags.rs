@@ -9,7 +9,9 @@ use craft_flags::Flag;
 /// Extensions (`craft.ing`) marketplace discovery, Settings category, Search group, and community CTA.
 pub const EXTENSIONS: Flag = Flag {
     id: "EXTENSIONS",
+    // gs-allow: labels of the developer flag for the hidden Extensions page.
     title: "Extensions (craft.ing)",
+    // gs-allow: labels of the developer flag for the hidden Extensions page.
     description: "Show the Extensions page, Settings category, and search results for craft.ing.",
     default: false,
 };

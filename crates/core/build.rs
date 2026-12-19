@@ -3,7 +3,6 @@
 use std::error::Error;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
 use std::{env, fs};
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
@@ -11,8 +10,6 @@ use ed25519_dalek::{Signature, VerifyingKey, pkcs8::DecodePublicKey};
 use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 
-const CATALOG_URL: &str = "https://getartcraft.com/launcher-catalog.toml";
-const SIGNATURE_URL: &str = "https://getartcraft.com/launcher-catalog.toml.sig";
 const PUBLIC_KEY_PEM: &str = include_str!("assets/launcher-catalog-public-key.pem");
 const MAX_CATALOG_BYTES: usize = 1 << 20;
 const MAX_SIGNATURE_BYTES: usize = 128;
@@ -46,7 +43,6 @@ struct App {
     site: Option<String>,
     mac_team: Option<String>,
     mac_bundle_name: Option<String>,
-    icon_url: String,
     icon_sha256: String,
     details: Option<Details>,
 }
@@ -101,136 +97,71 @@ fn sha256_hex(bytes: &[u8]) -> String {
     out
 }
 
-fn build_agent() -> ureq::Agent {
-    let tls = ureq::tls::TlsConfig::builder().root_certs(ureq::tls::RootCerts::PlatformVerifier).build();
-    let config = ureq::Agent::config_builder()
-        .tls_config(tls)
-        .https_only(true)
-        .timeout_global(Some(Duration::from_secs(20)))
-        .max_redirects(0)
-        .user_agent("ArtCraft-Launcher-Build/1.0")
-        .build();
-    ureq::Agent::new_with_config(config)
+/// The catalog and icons checked into this repository: Gradespace Suite's app list is built in,
+/// and the build reads nothing from the network.
+fn catalog_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets").join("catalog")
 }
 
-fn fetch_bytes(agent: &ureq::Agent, url: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
-    let mut response = agent.get(url).call().map_err(|e| format!("GET {url}: {e}"))?;
-    let mut reader = response.body_mut().as_reader();
-    let mut bytes = Vec::new();
-    let mut limited = std::io::Read::take(&mut reader, (max_bytes + 1) as u64);
-    std::io::Read::read_to_end(&mut limited, &mut bytes).map_err(|e| format!("read {url}: {e}"))?;
+/// Upstream's app list, for upstream's tests only (feature `upstream-test-catalog`, which only
+/// dev-dependencies enable). Signed with its own throwaway test key.
+fn test_catalog_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("fixtures").join("upstream-catalog")
+}
+
+fn read_capped(path: &Path, max_bytes: usize) -> Result<Vec<u8>, String> {
+    let bytes = fs::read(path).map_err(|e| format!("read {}: {e}", path.display()))?;
     if bytes.len() > max_bytes {
-        return Err(format!("{url} exceeded {max_bytes} bytes"));
+        return Err(format!("{} exceeds {max_bytes} bytes", path.display()));
     }
     Ok(bytes)
 }
 
-fn cache_dir(out_dir: &Path) -> PathBuf {
-    if let Ok(explicit) = env::var("ARTCRAFT_CATALOG_CACHE_DIR")
-        && !explicit.trim().is_empty()
-    {
-        return PathBuf::from(explicit);
-    }
-    // Share the build cache across OUT_DIR hashes under Cargo's target directory.
-    let mut ancestor = out_dir.to_path_buf();
-    while let Some(parent) = ancestor.parent() {
-        if ancestor.file_name().is_some_and(|n| n == "build")
-            && let Some(profile_dir) = ancestor.parent()
-            && let Some(target_dir) = profile_dir.parent()
-        {
-            return target_dir.join("artcraft-catalog-cache");
-        }
-        ancestor = parent.to_path_buf();
-    }
-    out_dir.join("catalog-cache")
+fn load_verified_catalog(dir: &Path, key: &VerifyingKey) -> Result<(Vec<u8>, Vec<u8>), Box<dyn Error>> {
+    let toml = read_capped(&dir.join("launcher-catalog.toml"), MAX_CATALOG_BYTES)?;
+    let sig = read_capped(&dir.join("launcher-catalog.toml.sig"), MAX_SIGNATURE_BYTES)?;
+    verify_signature(&toml, &sig, key).map_err(|e| format!("{e}; re-sign with scripts/gs-sign-catalog.sh"))?;
+    Ok((toml, sig))
 }
 
-fn load_verified_catalog(agent: &ureq::Agent, cache: &Path, key: &VerifyingKey) -> Result<(Vec<u8>, Vec<u8>), Box<dyn Error>> {
-    let cached_toml = cache.join("launcher-catalog.toml");
-    let cached_sig = cache.join("launcher-catalog.toml.sig");
-
-    if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
-        && !override_dir.trim().is_empty()
-    {
-        let dir = PathBuf::from(override_dir);
-        let toml = fs::read(dir.join("launcher-catalog.toml"))?;
-        let sig = fs::read(dir.join("launcher-catalog.toml.sig"))?;
-        verify_signature(&toml, &sig, key)?;
-        return Ok((toml, sig));
-    }
-
-    let remote = (|| -> Result<(Vec<u8>, Vec<u8>), String> {
-        let toml = fetch_bytes(agent, CATALOG_URL, MAX_CATALOG_BYTES)?;
-        let sig = fetch_bytes(agent, SIGNATURE_URL, MAX_SIGNATURE_BYTES)?;
-        verify_signature(&toml, &sig, key)?;
-        Ok((toml, sig))
-    })();
-
-    match remote {
-        Ok((toml, sig)) => {
-            let _ = fs::create_dir_all(cache);
-            let _ = fs::write(&cached_toml, &toml);
-            let _ = fs::write(&cached_sig, &sig);
-            Ok((toml, sig))
-        }
-        Err(remote_err) => {
-            if let (Ok(toml), Ok(sig)) = (fs::read(&cached_toml), fs::read(&cached_sig))
-                && verify_signature(&toml, &sig, key).is_ok()
-            {
-                println!("cargo:warning=Could not fetch {CATALOG_URL} ({remote_err}); using verified local cache.");
-                return Ok((toml, sig));
-            }
-            Err(format!("Failed to fetch signed catalog from {CATALOG_URL} ({remote_err}) and no verified local cache exists").into())
-        }
-    }
-}
-
-fn load_verified_icon(agent: &ureq::Agent, cache: &Path, app: &App) -> Result<Vec<u8>, Box<dyn Error>> {
-    let icons_cache = cache.join("icons");
-    let cached_icon = icons_cache.join(format!("{}.png", app.icon_sha256));
-    if let Ok(bytes) = fs::read(&cached_icon)
-        && sha256_hex(&bytes) == app.icon_sha256
-    {
-        return Ok(bytes);
-    }
-
-    if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
-        && !override_dir.trim().is_empty()
-    {
-        let candidate = PathBuf::from(override_dir).join("launcher-app-icons").join(format!("{}-{}.png", app.id, app.icon_sha256));
-        if let Ok(bytes) = fs::read(&candidate)
-            && sha256_hex(&bytes) == app.icon_sha256
-        {
-            return Ok(bytes);
-        }
-    }
-
-    let bytes = fetch_bytes(agent, &app.icon_url, MAX_ICON_BYTES)?;
+fn load_verified_icon(dir: &Path, app: &App) -> Result<Vec<u8>, Box<dyn Error>> {
+    let bytes = read_capped(&dir.join("app-icons").join(format!("{}.png", app.id)), MAX_ICON_BYTES)?;
     if sha256_hex(&bytes) != app.icon_sha256 {
-        return Err(format!("icon SHA-256 mismatch for {} from {}", app.id, app.icon_url).into());
+        return Err(format!("icon SHA-256 mismatch for {}: update icon_sha256 and re-sign the catalog", app.id).into());
     }
-    let _ = fs::create_dir_all(&icons_cache);
-    let _ = fs::write(&cached_icon, &bytes);
     Ok(bytes)
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
     println!("cargo:rerun-if-changed=assets/launcher-catalog-public-key.pem");
-    println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_DIR");
-    println!("cargo:rerun-if-env-changed=ARTCRAFT_CATALOG_CACHE_DIR");
-    // The override directory's catalog, signature and icons can change under an unchanged value.
-    if let Ok(override_dir) = env::var("ARTCRAFT_CATALOG_DIR")
-        && !override_dir.trim().is_empty()
-    {
-        println!("cargo:rerun-if-changed={override_dir}");
-    }
+    println!("cargo:rerun-if-changed=assets/catalog");
+    println!("cargo:rerun-if-changed=tests/fixtures/upstream-catalog");
 
     let out = PathBuf::from(env::var_os("OUT_DIR").ok_or("OUT_DIR missing")?);
-    let cache = cache_dir(&out);
-    let key = VerifyingKey::from_public_key_pem(PUBLIC_KEY_PEM)?;
-    let agent = build_agent();
 
-    let (catalog_bytes, sig_bytes) = load_verified_catalog(&agent, &cache, &key)?;
+    // Gradespace's own catalog is checked and kept in every build, so a test build can still
+    // check it and the installers always list our apps.
+    let gradespace_key = VerifyingKey::from_public_key_pem(PUBLIC_KEY_PEM)?;
+    let (gradespace_bytes, gradespace_sig) = load_verified_catalog(&catalog_dir(), &gradespace_key)?;
+    let gradespace: Manifest = toml::from_str(std::str::from_utf8(&gradespace_bytes)?)?;
+    fs::write(out.join("gradespace-catalog.toml"), &gradespace_bytes)?;
+    fs::write(out.join("gradespace-catalog.toml.sig"), &gradespace_sig)?;
+    // Installer artwork uses the same verified catalog order, with no hard-coded app list.
+    let installer_apps = gradespace.apps.iter().filter(|app| app.kind == "official").map(|app| app.id.as_str()).collect::<Vec<_>>().join("\n");
+    fs::write(out.join("installer-apps.txt"), installer_apps)?;
+
+    // The catalog this build runs on: ours, or upstream's test fixture for upstream's tests.
+    let (dir, key_pem) = if env::var_os("CARGO_FEATURE_UPSTREAM_TEST_CATALOG").is_some() {
+        let dir = test_catalog_dir();
+        let pem = fs::read_to_string(dir.join("test-catalog-public-key.pem"))?;
+        (dir, pem)
+    } else {
+        (catalog_dir(), PUBLIC_KEY_PEM.to_owned())
+    };
+    let key = VerifyingKey::from_public_key_pem(&key_pem)?;
+    fs::write(out.join("catalog-public-key.pem"), &key_pem)?;
+
+    let (catalog_bytes, sig_bytes) = load_verified_catalog(&dir, &key)?;
     let catalog_text = std::str::from_utf8(&catalog_bytes)?;
     let manifest: Manifest = toml::from_str(catalog_text)?;
 
@@ -239,10 +170,6 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let out_icons = out.join("app-icons");
     fs::create_dir_all(&out_icons)?;
-
-    // Installer artwork uses the same verified catalog order, with no hard-coded app list.
-    let installer_apps = manifest.apps.iter().filter(|app| app.kind == "official").map(|app| app.id.as_str()).collect::<Vec<_>>().join("\n");
-    fs::write(out.join("installer-apps.txt"), installer_apps)?;
     let mut apps = format!("pub const SUITE: [CraftApp; {}] = [\n", manifest.apps.len());
     let count = manifest.apps.iter().filter(|a| a.details.is_some()).count();
     let mut details = format!("pub const DETAILS: [AppDetails; {count}] = [\n");
@@ -254,7 +181,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             "community" => "Community",
             _ => return Err(format!("unknown app kind for {}", app.id).into()),
         };
-        let icon_bytes = load_verified_icon(&agent, &cache, app)?;
+        let icon_bytes = load_verified_icon(&dir, app)?;
         let icon_file = format!("{}.png", app.id);
         fs::write(out_icons.join(&icon_file), &icon_bytes)?;
         writeln!(icons, "        {:?} => include_bytes!(concat!(env!(\"OUT_DIR\"), \"/app-icons/{icon_file}\")),", app.id)?;
@@ -287,11 +214,11 @@ fn main() -> Result<(), Box<dyn Error>> {
                 app.id, d.headline, d.about, d.platforms
             )?;
             for f in &d.features {
-                write!(details, "feature({:?}, {:?}),", f.title, f.text)?;
+                write!(details, "Feature {{ title: {:?}, text: {:?} }},", f.title, f.text)?;
             }
             write!(details, "], shots: &[")?;
             for s in &d.shots {
-                write!(details, "shot({:?}, {:?}),", s.key, s.caption)?;
+                write!(details, "Shot {{ key: {:?}, caption: {:?} }},", s.key, s.caption)?;
             }
             writeln!(details, "] }},")?;
         }

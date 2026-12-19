@@ -1,3 +1,4 @@
+// gs-allow-file: the Extensions page is hidden (gradespace::surfaces::EXTENSIONS) and http.rs refuses craft.ing (EXTENSIONS_OFF).
 //! Read-only project discovery. All platform-specific transport belongs to the backend.
 use artcraft_launcher_core::extensions::{CatalogPage, CatalogReply, MARKETPLACE};
 use artcraft_launcher_core::protocol::Backend;

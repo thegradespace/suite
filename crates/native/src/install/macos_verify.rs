@@ -317,7 +317,7 @@ mod tests {
         assert!(sc.contains("identifier \"ai.storyteller.solidcraft\""));
         let photo = CraftApp::by_id("photocraft").unwrap();
         let official = identity_requirement(photo, photo.mac_team.unwrap()).unwrap();
-        assert!(official.contains("DJ6XS33FX8"));
+        assert!(official.contains("N8867HXWJ8"));
         assert!(official.contains("identifier \"ai.storyteller.photocraft\""));
         assert!(!official.contains("G5QA5U5X2S"));
         for team in ["", "X\" or anchor apple generic or \"Y"] {

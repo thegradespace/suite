@@ -1,3 +1,4 @@
+// gs-allow-file: the Extensions page is hidden (gradespace::surfaces::EXTENSIONS) and http.rs refuses craft.ing (EXTENSIONS_OFF).
 //! Settings > Extensions: the rows of Jeremy's design (05/12) and the card beside them.
 //!
 //! Invariants: the launcher only lists extensions from craft.ing and links to their project

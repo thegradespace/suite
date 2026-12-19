@@ -1198,17 +1198,17 @@ impl LauncherUi {
         // Every link is an icon, reading Website, GitHub, Discord, then the social accounts.
         let named =
             |name: &'static str, label: &str, url: &'static str| widgets::IconLink { name, label: label.to_string(), tip: label.to_string(), url };
-        let mut links = vec![
-            named("Website", tl!("Website"), WEBSITE_URL),
-            named("GitHub", tl!("GitHub"), GITHUB_URL),
-            widgets::IconLink {
+        let mut links = vec![named("Website", tl!("Website"), WEBSITE_URL), named("GitHub", tl!("GitHub"), GITHUB_URL)];
+        // Gradespace has no community chat or social accounts yet ([`crate::Surfaces::community_links`]).
+        if self.surfaces.community_links {
+            links.push(widgets::IconLink {
                 name: "Discord",
                 label: tl!("Discord").to_string(),
                 tip: tl!("Join the ArtCraft community on Discord").to_string(),
                 url: self.discord_url,
-            },
-        ];
-        links.extend(SOCIAL.iter().map(|(name, url)| widgets::IconLink {
+            });
+        }
+        links.extend(SOCIAL.iter().filter(|_| self.surfaces.community_links).map(|(name, url)| widgets::IconLink {
             name,
             label: (*name).to_string(),
             tip: fmt(tl!("ArtCraft on {name}"), &[("name", name)]),
@@ -1362,6 +1362,7 @@ impl LauncherUi {
             content.add(egui::Image::new(icon).tint(t.muted).fit_to_exact_size(vec2(20.0, 20.0)));
         }
         content.strong(tl!("Add a community app"));
+        // gs-allow: the community bridge is hidden with the Extensions page.
         content.label(RichText::new(tl!("Browse community projects on craft.ing.")).size(12.0).color(t.muted));
         content.add_space(6.0);
         if widgets::button(&mut content, tl!("Open Extensions"), Kind::Secondary, 0.0).clicked() {

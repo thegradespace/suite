@@ -1,0 +1,97 @@
+# Gradespace Suite app catalog.
+# Built into the Suite at compile time by crates/core/build.rs, which checks the Ed25519
+# signature in launcher-catalog.toml.sig against crates/core/assets/launcher-catalog-public-key.pem.
+# After any edit, re-sign with scripts/gs-sign-catalog.sh. Icons live in app-icons/<id>.png and
+# icon_sha256 must match them.
+
+[[apps]]
+id = "write"
+name = "Gradespace Write"
+tagline = "Documents, in your own handwriting if you like"
+color = [36, 26, 208]
+ink_light = [36, 26, 208]
+ink_dark = [169, 164, 255]
+repo = "thegradespace/write"
+kind = "official"
+publisher = "Gradespace Ltd"
+bundle = "com.gradespace.write"
+site = "https://thegradespace.com"
+mac_team = "N8867HXWJ8"
+mac_bundle_name = "Gradespace Write"
+desktop_categories = ["Office", "WordProcessor"]
+startup_wm_class = "com.gradespace.write"
+icon_url = "https://thegradespace.com/suite/app-icons/write-48fcf71654600aa9bf37fc0a7a6374d889df3ba7119df59435ce39973af36278.png"
+icon_sha256 = "48fcf71654600aa9bf37fc0a7a6374d889df3ba7119df59435ce39973af36278"
+[apps.details]
+headline = "Write letters, reports and stories, typed or in your own handwriting."
+about = "Gradespace Write is a word processor for letters, reports and stories. It can set your text in a handwriting font.\n\nIt runs on your computer and works without an internet connection."
+platforms = "macOS, Windows, Linux"
+
+[[apps]]
+id = "sheets"
+name = "Gradespace Sheets"
+tagline = "Spreadsheets and charts"
+color = [23, 128, 74]
+ink_light = [23, 128, 74]
+ink_dark = [95, 211, 154]
+repo = "thegradespace/sheets"
+kind = "official"
+publisher = "Gradespace Ltd"
+bundle = "com.gradespace.sheets"
+site = "https://thegradespace.com"
+mac_team = "N8867HXWJ8"
+mac_bundle_name = "Gradespace Sheets"
+desktop_categories = ["Office", "Spreadsheet"]
+startup_wm_class = "com.gradespace.sheets"
+icon_url = "https://thegradespace.com/suite/app-icons/sheets-b9d1f458d03a7d91d9655bfbd033ae8f909b12940b227265ff1d8255f29f6bbd.png"
+icon_sha256 = "b9d1f458d03a7d91d9655bfbd033ae8f909b12940b227265ff1d8255f29f6bbd"
+[apps.details]
+headline = "Budgets, lists and sums, with charts that explain them."
+about = "Gradespace Sheets is a spreadsheet for budgets, registers, marks and plans, with charts to show the figures.\n\nIt runs on your computer and works without an internet connection."
+platforms = "macOS, Windows, Linux"
+
+[[apps]]
+id = "slides"
+name = "Gradespace Slides"
+tagline = "Presentations"
+color = [194, 98, 10]
+ink_light = [176, 86, 10]
+ink_dark = [240, 161, 90]
+repo = "thegradespace/slides"
+kind = "official"
+publisher = "Gradespace Ltd"
+bundle = "com.gradespace.slides"
+site = "https://thegradespace.com"
+mac_team = "N8867HXWJ8"
+mac_bundle_name = "Gradespace Slides"
+desktop_categories = ["Office", "Presentation"]
+startup_wm_class = "com.gradespace.slides"
+icon_url = "https://thegradespace.com/suite/app-icons/slides-c3ffe622895f48d8d1ee53385fade663bbcabe59ad70dee9e53aa78ea7ddbe21.png"
+icon_sha256 = "c3ffe622895f48d8d1ee53385fade663bbcabe59ad70dee9e53aa78ea7ddbe21"
+[apps.details]
+headline = "Slides for lessons, meetings and talks."
+about = "Gradespace Slides makes presentations for lessons, meetings and talks.\n\nIt runs on your computer and works without an internet connection."
+platforms = "macOS, Windows, Linux"
+
+[[apps]]
+id = "pdf"
+name = "Gradespace PDF"
+tagline = "Read, sign and organise PDFs"
+color = [194, 50, 31]
+ink_light = [180, 45, 27]
+ink_dark = [240, 138, 122]
+repo = "thegradespace/pdf"
+kind = "official"
+publisher = "Gradespace Ltd"
+bundle = "com.gradespace.pdf"
+site = "https://thegradespace.com"
+mac_team = "N8867HXWJ8"
+mac_bundle_name = "Gradespace PDF"
+desktop_categories = ["Office", "Viewer"]
+startup_wm_class = "com.gradespace.pdf"
+icon_url = "https://thegradespace.com/suite/app-icons/pdf-506a16730ea15d73de75601d0c171fc18000a0d51406510ba81219229dbee373.png"
+icon_sha256 = "506a16730ea15d73de75601d0c171fc18000a0d51406510ba81219229dbee373"
+[apps.details]
+headline = "Read, fill in, sign and tidy up PDFs."
+about = "Gradespace PDF opens PDFs to read, fill in, sign and organise.\n\nIt runs on your computer and works without an internet connection."
+platforms = "macOS, Windows, Linux"

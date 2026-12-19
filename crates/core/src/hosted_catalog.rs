@@ -15,12 +15,48 @@ use sha2::{Digest, Sha256};
 use crate::catalog::{ARTCRAFT_TEAM_ID, AppKind, CraftApp, SUITE};
 use crate::details::{AppDetails, Feature, Shot};
 
-pub const CATALOG_URL: &str = "https://getartcraft.com/launcher-catalog.toml";
-pub const SIGNATURE_URL: &str = "https://getartcraft.com/launcher-catalog.toml.sig";
-pub const PUBLIC_KEY_PEM: &str = include_str!("../assets/launcher-catalog-public-key.pem");
-/// Signed catalog bytes fetched and verified at build time from [`CATALOG_URL`].
+/// Where a hosted copy would be refreshed from. Never asked in v0.1 ([`crate::gradespace::HOSTED_CATALOG`]).
+pub const CATALOG_URL: &str = crate::gradespace::CATALOG_URL;
+pub const SIGNATURE_URL: &str = crate::gradespace::CATALOG_SIGNATURE_URL;
+/// The key this build's catalog is checked with: ours, or the test fixture's throwaway key in a
+/// build with `upstream-test-catalog`.
+pub const PUBLIC_KEY_PEM: &str = include_str!(concat!(env!("OUT_DIR"), "/catalog-public-key.pem"));
+/// Gradespace's catalog key, whatever this build runs on.
+pub const GRADESPACE_PUBLIC_KEY_PEM: &str = include_str!("../assets/launcher-catalog-public-key.pem");
+/// Gradespace's signed catalog, built into every build (the one [`BUILD_CATALOG_TOML`] is, except in
+/// a test build with `upstream-test-catalog`).
+pub const GRADESPACE_CATALOG_TOML: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gradespace-catalog.toml"));
+/// Its detached signature.
+pub const GRADESPACE_CATALOG_SIG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/gradespace-catalog.toml.sig"));
+/// Whether this build runs on upstream's test fixture instead of our catalog. Only test builds do.
+pub const UPSTREAM_TEST_CATALOG: bool = cfg!(feature = "upstream-test-catalog");
+/// The Ed25519 seed of the test fixture's key (`tests/fixtures/upstream-catalog`). Public on
+/// purpose: it signs test data only, so tests can sign variants of the fixture, and it is trusted
+/// only in a build with `upstream-test-catalog`. `scripts/gs-sign-catalog.sh --test-fixture`
+/// re-signs the fixture with it.
+#[cfg(feature = "upstream-test-catalog")]
+pub const UPSTREAM_TEST_CATALOG_SEED: [u8; 32] = *b"gradespace-suite-upstream-tests!";
+
+/// The test fixture with its Nightly entry reconciled at `now`, signed with the test seed: what
+/// the live catalog gives a launcher that refreshes now. A listing is current for two hours after
+/// it was reconciled, so tests of fresh listings cannot use the checked-in file as it is.
+#[cfg(feature = "upstream-test-catalog")]
+pub fn fresh_upstream_test_catalog(now: i64) -> (Vec<u8>, Vec<u8>) {
+    use ed25519_dalek::{Signer, SigningKey};
+    let (year, month, day) = crate::time::civil_from_unix(now);
+    let (hour, minute) = crate::time::clock_from_unix(now);
+    let stamp = format!("reconciled_at = \"{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:00Z\"");
+    let text = String::from_utf8_lossy(BUILD_CATALOG_TOML)
+        .lines()
+        .map(|line| if line.starts_with("reconciled_at = ") { stamp.clone() } else { line.to_owned() })
+        .collect::<Vec<_>>()
+        .join("\n");
+    let signature = STANDARD.encode(SigningKey::from_bytes(&UPSTREAM_TEST_CATALOG_SEED).sign(text.as_bytes()).to_bytes());
+    (text.into_bytes(), signature.into_bytes())
+}
+/// Signed catalog bytes checked into `crates/core/assets/catalog/` and verified at build time.
 pub const BUILD_CATALOG_TOML: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/catalog.toml"));
-/// Detached Ed25519 signature fetched and verified at build time from [`SIGNATURE_URL`].
+/// Detached Ed25519 signature of [`BUILD_CATALOG_TOML`], verified at build time.
 pub const BUILD_CATALOG_SIG: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/catalog.toml.sig"));
 pub const MAX_CATALOG_BYTES: usize = 1 << 20;
 pub const MAX_SIGNATURE_BYTES: usize = 128;
@@ -311,7 +347,7 @@ fn valid_record(r: &Record) -> bool {
     {
         return false;
     }
-    let bundle = r.bundle.clone().unwrap_or_else(|| format!("ai.storyteller.{}", r.id));
+    let bundle = r.bundle.clone().unwrap_or_else(|| crate::gradespace::default_bundle_id(&r.id));
     if !bundle.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '-' | '_')) || bundle.is_empty() {
         return false;
     }
@@ -334,8 +370,8 @@ fn valid_record(r: &Record) -> bool {
             return false;
         }
     } else if r.kind != "official"
-        || r.repo != format!("storytold/{}", r.id)
-        || r.publisher != "ArtCraft"
+        || r.repo != format!("{}/{}", crate::gradespace::GITHUB_OWNER, r.id)
+        || r.publisher != crate::gradespace::COMPANY
         || r.msi_publisher.is_some()
         || r.bundle.is_some()
         || r.mac_team.as_deref() != Some(ARTCRAFT_TEAM_ID)
@@ -358,7 +394,7 @@ fn valid_record(r: &Record) -> bool {
     }
     if r.icon_sha256.len() != 64
         || !r.icon_sha256.bytes().all(|c| c.is_ascii_hexdigit())
-        || r.icon_url != format!("https://getartcraft.com/launcher-app-icons/{}-{}.png", r.id, r.icon_sha256)
+        || r.icon_url != format!("{}/{}-{}.png", crate::gradespace::CATALOG_ICON_BASE, r.id, r.icon_sha256)
     {
         return false;
     }
@@ -367,7 +403,7 @@ fn valid_record(r: &Record) -> bool {
         (Some(url), Some(sha))
             if sha.len() == 64
                 && sha.bytes().all(|c| matches!(c, b'0'..=b'9' | b'a'..=b'f'))
-                && url == format!("https://getartcraft.com/launcher-nightly-icons/{}-{sha}.png", r.id) => {}
+                && url == format!("{}/nightly/{}-{sha}.png", crate::gradespace::CATALOG_ICON_BASE, r.id) => {}
         _ => return false,
     }
     r.details.as_ref().is_none_or(|p| {
@@ -485,10 +521,13 @@ mod tests {
         let mut r = first_record();
         r.id = "examplecraft".into();
         r.name = "ExampleCraft".into();
-        r.repo = "storytold/examplecraft".into();
+        r.repo = "thegradespace/examplecraft".into();
+        r.bundle = None;
+        r.publisher = crate::gradespace::COMPANY.into();
+        r.mac_team = Some(crate::gradespace::MAC_TEAM_ID.into());
         r.mac_bundle_name = Some(r.name.clone());
-        r.startup_wm_class = "ai.storyteller.examplecraft".into();
-        r.icon_url = format!("https://getartcraft.com/launcher-app-icons/{}-{}.png", r.id, r.icon_sha256);
+        r.startup_wm_class = "com.gradespace.examplecraft".into();
+        r.icon_url = format!("{}/{}-{}.png", crate::gradespace::CATALOG_ICON_BASE, r.id, r.icon_sha256);
         r.nightly_icon_url = None;
         r.nightly_icon_sha256 = None;
         r.details = None;
@@ -503,21 +542,21 @@ mod tests {
         assert!(!valid_record(&r));
         r = future_app();
         r.id = "-option".into();
-        r.repo = "storytold/-option".into();
-        r.icon_url = format!("https://getartcraft.com/launcher-app-icons/{}-{}.png", r.id, r.icon_sha256);
+        r.repo = "thegradespace/-option".into();
+        r.icon_url = format!("{}/{}-{}.png", crate::gradespace::CATALOG_ICON_BASE, r.id, r.icon_sha256);
         assert!(!valid_record(&r));
         r = future_app();
         r.icon_url = "https://other.example/icon.png".into();
         assert!(!valid_record(&r));
         r = future_app();
         let sha = "a".repeat(64);
-        r.nightly_icon_url = Some(format!("https://getartcraft.com/launcher-nightly-icons/examplecraft-{sha}.png"));
+        r.nightly_icon_url = Some(format!("{}/nightly/examplecraft-{sha}.png", crate::gradespace::CATALOG_ICON_BASE));
         assert!(!valid_record(&r));
         r.nightly_icon_sha256 = Some(sha.to_ascii_uppercase());
         assert!(!valid_record(&r));
         r.nightly_icon_sha256 = Some(sha.clone());
         assert!(valid_record(&r));
-        r.nightly_icon_url = Some(format!("https://getartcraft.com/launcher-nightly-icons/other-{sha}.png"));
+        r.nightly_icon_url = Some(format!("{}/nightly/other-{sha}.png", crate::gradespace::CATALOG_ICON_BASE));
         assert!(!valid_record(&r));
         r = future_app();
         r.startup_wm_class = "example\nExec=other".into();
@@ -553,7 +592,7 @@ mod tests {
         });
         let icon = crate::catalog::app_icon_png("photocraft").unwrap().to_vec();
         let nightly_digest = format!("{:x}", Sha256::digest(&icon));
-        let expected_url = format!("https://getartcraft.com/launcher-nightly-icons/examplecraft-{nightly_digest}.png");
+        let expected_url = format!("{}/nightly/examplecraft-{nightly_digest}.png", crate::gradespace::CATALOG_ICON_BASE);
         record.nightly_icon_url = Some(expected_url.clone());
         record.nightly_icon_sha256 = Some(nightly_digest.clone());
         assert!(valid_record(&record));
@@ -564,9 +603,9 @@ mod tests {
             verified.into_snapshot(HashMap::from([("examplecraft".into(), icon.clone())]), HashMap::from([("examplecraft".into(), icon.clone())]));
         assert_eq!(snapshot.apps.len(), SUITE.len() + 1);
         assert_eq!(snapshot.apps[0].id, "examplecraft");
-        assert_eq!(snapshot.apps[0].repo, "storytold/examplecraft");
+        assert_eq!(snapshot.apps[0].repo, "thegradespace/examplecraft");
         assert_eq!(snapshot.details[0].headline, "New app");
-        assert_eq!(snapshot.metadata["examplecraft"].startup_wm_class, "ai.storyteller.examplecraft");
+        assert_eq!(snapshot.metadata["examplecraft"].startup_wm_class, "com.gradespace.examplecraft");
         assert_eq!(snapshot.metadata["examplecraft"].nightly_icon_sha256.as_deref(), Some(nightly_digest.as_str()));
         assert_eq!(snapshot.icons["examplecraft"], icon);
         assert_eq!(snapshot.nightly_icons["examplecraft"], icon);

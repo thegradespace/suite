@@ -118,6 +118,8 @@ fn launcher(name: &str, language: &str) -> (Harness<'static, Option<LauncherUi>>
                     let mut s = settings.clone();
                     s.theme = artcraft_launcher_ui_egui::theme::ThemeChoice::Dark;
                     let mut launcher = LauncherUi::new(ui.ctx(), Box::new(Quiet), s);
+                    // The Fonts page is hidden in Gradespace Suite; these tests cover it as upstream wrote it.
+                    launcher.set_surfaces(artcraft_launcher_ui_egui::Surfaces::ALL);
                     if let Some(options) = options.take() {
                         launcher.use_font_options(options);
                     }

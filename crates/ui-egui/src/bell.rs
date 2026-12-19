@@ -122,7 +122,11 @@ impl LauncherUi {
                 ui.label(RichText::new(&n.body).color(t.muted));
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    let target_page = self.notice_pages.get(&n.id).copied().filter(|&page| page != crate::Page::Extensions || self.flags.extensions);
+                    let target_page = self.notice_pages.get(&n.id).copied().filter(|&page| match page {
+                        crate::Page::Apps => true,
+                        crate::Page::Fonts => self.fonts_shown(),
+                        crate::Page::Extensions => self.extensions_shown(),
+                    });
                     if (n.link.is_some() || target_page.is_some())
                         && widgets::button(ui, tl!("View announcement"), widgets::Kind::Secondary, 0.0).clicked()
                     {

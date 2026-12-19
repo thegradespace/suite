@@ -1429,7 +1429,7 @@ impl LauncherUi {
             };
             let width = if settings_page { layout.rail.min(1360.0) } else { layout.rail };
             let rail = egui::Rect::from_center_size(room.center(), egui::vec2(width, room.height()));
-            if !settings_page && !self.nightly.active && (self.page == Page::Apps || (self.page == Page::Extensions && !self.flags.extensions)) {
+            if !settings_page && !self.nightly.active && (self.page == Page::Apps || (self.page == Page::Extensions && !self.extensions_shown())) {
                 self.set_page(Page::Apps);
                 self.drawn = Drawn::Page(self.page);
                 #[cfg(not(target_arch = "wasm32"))]
@@ -1445,7 +1445,7 @@ impl LauncherUi {
                 return;
             }
             // Extensions shares the Apps page's shell: one scroll area, toolbar place and Back to top.
-            if !settings_page && self.page == Page::Extensions && self.flags.extensions {
+            if !settings_page && self.page == Page::Extensions && self.extensions_shown() {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.fonts.hidden();
                 self.extensions_shell(ui, room, rail, header_has_search);
@@ -1641,11 +1641,24 @@ impl LauncherUi {
     }
 
     pub fn set_page(&mut self, page: Page) {
-        self.page = if (cfg!(target_arch = "wasm32") && page == Page::Fonts) || (page == Page::Extensions && !self.flags.extensions) {
-            Page::Apps
-        } else {
-            page
+        let shown = match page {
+            Page::Apps => true,
+            Page::Fonts => self.fonts_shown(),
+            Page::Extensions => self.extensions_shown(),
         };
+        self.page = if shown { page } else { Page::Apps };
+    }
+
+    /// Whether the Fonts page and its search results are offered: desktop only, and hidden in
+    /// Gradespace Suite ([`crate::Surfaces::fonts`]).
+    pub(crate) fn fonts_shown(&self) -> bool {
+        cfg!(not(target_arch = "wasm32")) && self.surfaces.fonts
+    }
+
+    /// Whether the Extensions page, its Settings category, search results and links are offered:
+    /// upstream's feature flag, and hidden in Gradespace Suite ([`crate::Surfaces::extensions`]).
+    pub(crate) fn extensions_shown(&self) -> bool {
+        self.flags.extensions && self.surfaces.extensions
     }
 
     /// The optional parts of the interface shown ([`crate::Surfaces`]).
@@ -1660,12 +1673,18 @@ impl LauncherUi {
         self.set_page(self.page);
     }
 
+    /// A launcher with every optional part shown, for the upstream tests of the parts Gradespace hides.
+    #[cfg(test)]
+    pub(crate) fn new_with_all_surfaces(ctx: &egui::Context, backend: Box<dyn Backend>, settings: Settings) -> Self {
+        let mut ui = Self::new(ctx, backend, settings);
+        ui.set_surfaces(crate::Surfaces::ALL);
+        ui
+    }
+
     /// Override evaluated launcher feature flags (used by preview routes and UI tests).
     pub fn set_feature_flags(&mut self, flags: FeatureFlags) {
         self.flags = flags;
-        if self.page == Page::Extensions && !self.flags.extensions {
-            self.page = Page::Apps;
-        }
+        self.set_page(self.page);
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -1768,7 +1787,7 @@ impl LauncherUi {
     pub(crate) fn visible_ids(&self) -> Vec<&'static str> {
         // A query scoped to another section this build offers (`fonts: …`) does not filter the
         // app cards.
-        let needle = match crate::search_scope::split(&self.search, &crate::search_scope::available(self.flags.extensions)) {
+        let needle = match crate::search_scope::split(&self.search, &crate::search_scope::available(self.fonts_shown(), self.extensions_shown())) {
             _ if self.search_open => String::new(),
             (None | Some(crate::search_scope::Scope::Apps), query) => query.to_lowercase(),
             _ => String::new(),

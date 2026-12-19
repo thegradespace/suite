@@ -412,7 +412,7 @@ impl LauncherUi {
                     ui.painter().rect(rect, 0.0, fill, t.hairline(), egui::StrokeKind::Inside);
                 }
             });
-            if self.flags.extensions && widgets::button(ui, tl!("Open Extensions"), Kind::Secondary, ui.available_width()).clicked() {
+            if self.extensions_shown() && widgets::button(ui, tl!("Open Extensions"), Kind::Secondary, ui.available_width()).clicked() {
                 self.extensions.browse_themes();
                 self.nightly.active = false;
                 self.dialog = None;

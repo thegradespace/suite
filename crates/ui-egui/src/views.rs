@@ -182,8 +182,8 @@ const TRAFFIC_LIGHTS_W: f32 = 72.0;
 /// Minimum inline width needed to keep global search inside the top header bar.
 const MIN_HEADER_SEARCH_W: f32 = 200.0;
 
-fn header_page_choices(nightly_visible: bool, extensions: bool) -> Vec<(Option<Page>, widgets::Cell<'static>)> {
-    let mut choices: Vec<_> = pages(extensions).into_iter().map(|(page, cell)| (Some(page), cell)).collect();
+fn header_page_choices(nightly_visible: bool, fonts: bool, extensions: bool) -> Vec<(Option<Page>, widgets::Cell<'static>)> {
+    let mut choices: Vec<_> = pages(fonts, extensions).into_iter().map(|(page, cell)| (Some(page), cell)).collect();
     if nightly_visible {
         choices.insert(1, (None, widgets::Cell { label: tl!("Nightly"), tip: tl!("Developer Builds"), count: None }));
     }
@@ -234,7 +234,7 @@ impl LauncherUi {
         let width = ui.available_width();
         let wide_desktop = width >= 1200.0;
         let nightly_visible = self.nightly_tab_visible();
-        let choices = header_page_choices(nightly_visible, self.flags.extensions);
+        let choices = header_page_choices(nightly_visible, self.fonts_shown(), self.extensions_shown());
         let tab_sizes = header_page_sizes(&choices, nightly_visible, wide_desktop);
         let tabs_w = header_pages_width(ui, &choices, &tab_sizes);
         let logo_style = self.settings.logo;
@@ -544,9 +544,9 @@ impl LauncherUi {
         let field_had_focus = ui.memory(|m| m.has_focus(field_id));
         let show_shortcut = width >= 220.0;
         let margin = egui::Margin { left: 32, right: if show_shortcut { 54 } else { 10 }, top: 0, bottom: 0 };
-        let search_hint = if self.flags.extensions {
+        let search_hint = if self.extensions_shown() && self.fonts_shown() {
             tl!("Search apps, fonts, extensions")
-        } else if cfg!(not(target_arch = "wasm32")) {
+        } else if self.fonts_shown() {
             tl!("Search apps, fonts")
         } else {
             tl!("Search apps")
@@ -601,7 +601,7 @@ impl LauncherUi {
             return;
         }
         let shown_before = ui.data(|d| d.get_temp::<bool>(shown_id).unwrap_or(false));
-        let available = search_scope::available(self.flags.extensions);
+        let available = search_scope::available(self.fonts_shown(), self.extensions_shown());
         let (scope, query) = search_scope::split(&self.search, &available);
         let query = query.to_lowercase();
         // An empty field opens the popup for its scope buttons and lists nothing until there is a
@@ -635,7 +635,7 @@ impl LauncherUi {
         )];
         #[cfg(not(target_arch = "wasm32"))]
         {
-            if wanted(Scope::Fonts) {
+            if self.fonts_shown() && wanted(Scope::Fonts) {
                 let fonts = self.fonts.search(&query, Scope::Fonts.limit(scope, 3));
                 // The search starts the Fonts page's background load when nothing has yet. Its threads
                 // cannot wake the window, so look again shortly: the font hits arrive with the indexes.
@@ -645,7 +645,7 @@ impl LauncherUi {
                 groups.push((tl!("Fonts"), fonts.into_iter().map(|(name, description)| (name.clone(), description, Hit::Font(name))).collect()));
             }
         }
-        if self.flags.extensions && wanted(Scope::Extensions) {
+        if self.extensions_shown() && wanted(Scope::Extensions) {
             if !cfg!(target_arch = "wasm32") {
                 self.extensions.load(ui.ctx(), self.backend.as_ref());
             }
@@ -678,7 +678,7 @@ impl LauncherUi {
         // The same goes for the extension catalogue while its pages arrive, the first and the
         // later ones. A catalogue that could not be read, or was read only in part, is not "no
         // match" either: the results say why, with Retry.
-        let catalog_wanted = self.flags.extensions && wanted(Scope::Extensions);
+        let catalog_wanted = self.extensions_shown() && wanted(Scope::Extensions);
         let pending = pending || (catalog_wanted && self.extensions.more_pending());
         let catalog_error = self.extensions.load_error().or_else(|| self.extensions.part_failure()).filter(|_| catalog_wanted).map(str::to_owned);
         if field.changed() {
@@ -1029,7 +1029,7 @@ impl LauncherUi {
                 self.set_page(Page::Fonts);
                 self.fonts.grid.query = name;
             }
-            Some(Hit::Extension(name)) if self.flags.extensions => {
+            Some(Hit::Extension(name)) if self.extensions_shown() => {
                 self.set_page(Page::Extensions);
                 self.extensions.tab = crate::extensions::Tab::Discover;
                 self.extensions.filter = name;
@@ -1305,7 +1305,7 @@ impl LauncherUi {
             }
         }
         // The card only leads to the Extensions page, so it shows where that page does (`EXTENSIONS`).
-        let bridge = self.flags.extensions && self.origin_filter == Some(AppKind::Community) && self.search.is_empty();
+        let bridge = self.extensions_shown() && self.origin_filter == Some(AppKind::Community) && self.search.is_empty();
         self.grid_block(ui, rest, bridge);
         ui.add_space(24.0);
     }
@@ -2505,10 +2505,11 @@ enum PinDropAxis {
 }
 
 /// The pages the toolbar's toggle offers, in order: the Craft App Suite, Fonts (desktop only),
-/// and Extensions when its feature flag is enabled.
-fn pages(extensions: bool) -> Vec<(Page, widgets::Cell<'static>)> {
+/// and Extensions when its feature flag is enabled; Gradespace Suite hides both
+/// ([`crate::Surfaces`]). With the Apps page alone there is no toggle.
+fn pages(fonts: bool, extensions: bool) -> Vec<(Page, widgets::Cell<'static>)> {
     let mut pages = vec![(Page::Apps, widgets::Cell { label: tl!("Apps"), tip: tl!("Craft App Suite"), count: None })];
-    if cfg!(not(target_arch = "wasm32")) {
+    if fonts {
         pages.push((Page::Fonts, widgets::Cell { label: tl!("Fonts"), tip: tl!("Fonts for every Craft app"), count: None }));
     }
     if extensions {

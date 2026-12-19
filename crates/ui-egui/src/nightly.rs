@@ -653,16 +653,21 @@ fn nightly_job_failure(app: &str, operation: NightlyOperation, why: &str) -> Str
 
 impl LauncherUi {
     pub(crate) fn open_nightly_consent(&mut self, return_focus: egui::Id) {
+        // Gradespace Suite hides the Developer Build channel ([`crate::Surfaces::nightly`]).
+        if !self.surfaces.nightly {
+            return;
+        }
         self.nightly.consent_open = true;
         self.nightly.consent_focus = true;
         self.nightly.return_focus = Some(return_focus);
         self.nightly.return_settings = matches!(self.dialog, Some(crate::app::Dialog::Settings));
     }
 
-    /// Whether the Nightly tab belongs in the top bar.
+    /// Whether the Nightly tab belongs in the top bar. Never in Gradespace Suite
+    /// ([`crate::Surfaces::nightly`]).
     /// Clearing stale active state here also handles removal of the final retained copy.
     pub(crate) fn nightly_tab_visible(&mut self) -> bool {
-        if !self.nightly.destination_visible(self.settings.nightly_enabled) {
+        if !self.surfaces.nightly || !self.nightly.destination_visible(self.settings.nightly_enabled) {
             self.nightly.active = false;
             self.nightly.focus_tab = false;
             return false;
@@ -1637,7 +1642,7 @@ mod keyboard_tests {
                     if state.is_none()
                         && let Some(backend) = backend.take()
                     {
-                        *state = Some(LauncherUi::new(
+                        *state = Some(LauncherUi::new_with_all_surfaces(
                             ui.ctx(),
                             Box::new(backend),
                             Settings { language: "en".into(), notify: false, ..Default::default() },
@@ -1893,7 +1898,7 @@ mod layout_tests {
                 |ui, state: &mut Option<LauncherUi>| {
                     if state.is_none() {
                         let backend = super::tests::Recorder(Rc::new(RefCell::new(Vec::new())));
-                        let mut launcher = LauncherUi::new(
+                        let mut launcher = LauncherUi::new_with_all_surfaces(
                             ui.ctx(),
                             Box::new(backend),
                             Settings { language: "en".into(), notify: false, nightly_enabled: true, ..Default::default() },
@@ -2088,7 +2093,7 @@ mod status_tests {
             Harness::builder().with_context_setup(crate::framework::install_headless).with_size(egui::vec2(1180.0, 900.0)).build_ui_state(
                 move |ui, state: &mut Option<LauncherUi>| {
                     let launcher = state.get_or_insert_with(|| {
-                        let mut launcher = LauncherUi::new(
+                        let mut launcher = LauncherUi::new_with_all_surfaces(
                             ui.ctx(),
                             Box::new(FakeBackend::default()),
                             Settings { language: "en".into(), nightly_enabled: true, notify: false, ..Default::default() },
@@ -2163,7 +2168,7 @@ mod status_tests {
                 Harness::builder().with_context_setup(crate::framework::install_headless).with_size(egui::vec2(1180.0, 900.0)).build_ui_state(
                     move |ui, state: &mut Option<LauncherUi>| {
                         let launcher = state.get_or_insert_with(|| {
-                            let mut launcher = LauncherUi::new(
+                            let mut launcher = LauncherUi::new_with_all_surfaces(
                                 ui.ctx(),
                                 Box::new(FakeBackend::default()),
                                 Settings { language: "en".into(), nightly_enabled: true, notify: false, ..Default::default() },
@@ -2230,7 +2235,7 @@ mod status_tests {
         let fake = FakeBackend::default();
         let stable = FakeBackend::default();
         let ctx = egui::Context::default();
-        let mut ui = LauncherUi::new(&ctx, Box::new(stable), Settings { language: "en".into(), ..Default::default() });
+        let mut ui = LauncherUi::new_with_all_surfaces(&ctx, Box::new(stable), Settings { language: "en".into(), ..Default::default() });
         ui.nightly = NightlyState::new(Some(Box::new(fake.clone())), None);
         let mut settings = Settings { nightly_enabled: true, ..Default::default() };
         assert!(!ui.busy());
@@ -2616,7 +2621,7 @@ mod status_tests {
         let now = 1000;
         fake.now.set(now);
         let settings = Settings { language: "en".into(), nightly_enabled: true, ..Default::default() };
-        let mut ui = LauncherUi::new(&egui::Context::default(), Box::new(FakeBackend::default()), settings.clone());
+        let mut ui = LauncherUi::new_with_all_surfaces(&egui::Context::default(), Box::new(FakeBackend::default()), settings.clone());
         ui.nightly = NightlyState::new(Some(Box::new(fake.clone())), None);
         let check_error = || Event::NightlyScheduling { app: "photocraft".into(), result: Err("controlled scheduling write refusal".into()) };
         let recovered = || Event::NightlyScheduling { app: "photocraft".into(), result: Ok(()) };
@@ -2666,7 +2671,7 @@ mod status_tests {
         let omission_valid_until = published_at + 2 * 60 * 60 - 1;
         fake.now.set(now);
         let settings = Settings { language: "en".into(), nightly_enabled: true, ..Default::default() };
-        let mut ui = LauncherUi::new(&egui::Context::default(), Box::new(FakeBackend::default()), settings.clone());
+        let mut ui = LauncherUi::new_with_all_surfaces(&egui::Context::default(), Box::new(FakeBackend::default()), settings.clone());
         ui.nightly = NightlyState::new(Some(Box::new(fake.clone())), None);
         assert!(ui.nightly.entries.len() >= 2);
 
@@ -2820,7 +2825,7 @@ mod status_tests {
             Harness::builder().with_context_setup(crate::framework::install_headless).with_size(egui::vec2(560.0, 900.0)).build_ui_state(
                 move |ui, state: &mut Option<LauncherUi>| {
                     let launcher = state.get_or_insert_with(|| {
-                        let mut launcher = LauncherUi::new(
+                        let mut launcher = LauncherUi::new_with_all_surfaces(
                             ui.ctx(),
                             Box::new(FakeBackend::default()),
                             Settings { language: "en".into(), notify: false, ..Default::default() },
@@ -3066,7 +3071,7 @@ mod polish_tests {
                 move |ui, state: &mut Option<LauncherUi>| {
                     let launcher = state.get_or_insert_with(|| {
                         let stable = super::tests::Recorder(Rc::new(RefCell::new(Vec::new())));
-                        let mut launcher = LauncherUi::new(
+                        let mut launcher = LauncherUi::new_with_all_surfaces(
                             ui.ctx(),
                             Box::new(stable),
                             Settings { language: "en".into(), notify: false, theme, nightly_enabled: card.enabled, ..Default::default() },
@@ -4119,7 +4124,7 @@ mod trust_gate_tests {
                         && let Some(backend) = backend.take()
                     {
                         let settings = Settings { language: "en".into(), notify: false, nightly_enabled, ..Default::default() };
-                        *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), settings));
+                        *state = Some(LauncherUi::new_with_all_surfaces(ui.ctx(), Box::new(backend), settings));
                     }
                     if let Some(launcher) = state {
                         launcher.logic(&ui.ctx().clone(), &mut Host);
@@ -4301,7 +4306,7 @@ mod auto_update_tests {
         let stable = StableFake { manage_apps, nightly_sent: Rc::clone(&sent), nightly_events: Rc::clone(&events), clock: Rc::clone(&clock) };
         let ctx = egui::Context::default();
         let settings = Settings { auto_update, nightly_enabled: true, notify: false, ..Default::default() };
-        let launcher = LauncherUi::new(&ctx, Box::new(stable), settings);
+        let launcher = LauncherUi::new_with_all_surfaces(&ctx, Box::new(stable), settings);
         Fixture { ctx, launcher, sent, events, clock }
     }
 
@@ -4496,7 +4501,7 @@ mod native_bridge_tests {
             Harness::builder().with_context_setup(crate::framework::install_headless).with_size(egui::vec2(1180.0, 900.0)).build_ui_state(
                 move |ui, state: &mut Option<LauncherUi>| {
                     let launcher = state.get_or_insert_with(|| {
-                        let mut launcher = LauncherUi::new(
+                        let mut launcher = LauncherUi::new_with_all_surfaces(
                             ui.ctx(),
                             Box::new(Stable),
                             Settings { language: "en".into(), nightly_enabled: true, notify: false, ..Default::default() },

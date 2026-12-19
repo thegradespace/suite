@@ -5430,6 +5430,7 @@ fn mac_header_draws_no_window_buttons_and_starts_clear_of_the_traffic_lights() {
 #[test]
 fn mac_header_leaves_a_gutter_after_settings() {
     let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, artcraft_launcher_ui_egui::TitleBar::MacOs);
+    all_surfaces(&mut h);
     for width in [1440.0, 1280.0, 1200.0, 1600.0] {
         h.set_size(egui::vec2(width, 900.0));
         h.run_steps(6);
@@ -5451,6 +5452,7 @@ fn narrow_header_keeps_the_view_switch_clear_of_brand_text() {
     for theme in [egui::Theme::Dark, egui::Theme::Light] {
         for bar in [TitleBar::Native, TitleBar::MacOs, TitleBar::Custom] {
             let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, theme, true, 1.0, bar);
+            all_surfaces(&mut h);
             h.run_steps(4);
             h.state_mut()
                 .as_mut()
@@ -6327,6 +6329,7 @@ fn app_access_change_is_off_while_the_backend_says_it_cannot_be_changed() {
     let mut evs = events();
     evs.push(Event::Mcp { agents });
     let (mut h, sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+    all_surfaces(&mut h);
     h.run_steps(6);
     open_settings_category(&mut h, "MCP connections");
     h.get_by_label("Change app access").scroll_to_me();
@@ -6349,6 +6352,7 @@ fn app_access_modal_sends_only_the_apps_left_ticked() {
     let mut evs = events();
     evs.push(Event::Mcp { agents });
     let (mut h, sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+    all_surfaces(&mut h);
     h.run_steps(6);
     open_settings_category(&mut h, "MCP connections");
     h.get_by_label("Change app access").scroll_to_me();
@@ -6400,6 +6404,7 @@ fn ai_agents_switch_and_client_buttons_send_their_commands() {
         },
     });
     let (mut h, sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+    all_surfaces(&mut h);
     h.run_steps(6);
     open_settings_category(&mut h, "MCP connections");
     h.get_by_label("Other clients").scroll_to_me();
@@ -6450,6 +6455,7 @@ fn ai_agents_offer_to_restart_a_client_right_after_adding_it() {
     };
     let machine = Machine { more: vec![Event::Mcp { agents: agents(false) }], ..Default::default() };
     let (mut h, sent, queue) = versions_harness(machine, None, vec![]);
+    all_surfaces(&mut h);
     open_settings_category(&mut h, "MCP connections");
     h.get_by_label("MCP clients").scroll_to_me();
     h.run_steps(4);
@@ -6476,6 +6482,7 @@ fn ai_agents_without_the_gateway_offer_no_switch() {
     let mut evs = events();
     evs.push(Event::Mcp { agents: artcraft_launcher_core::protocol::McpAgents { flag_on: true, ..Default::default() } });
     let (mut h, _sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+    all_surfaces(&mut h);
     h.run_steps(6);
     open_settings_category(&mut h, "MCP connections");
     h.get_by_label("The Craft gateway (craft-ai-mcp) is not installed beside the launcher.");
@@ -6501,6 +6508,7 @@ fn ai_agents_left_on_without_the_gateway_can_still_be_turned_off() {
         },
     });
     let (mut h, sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+    all_surfaces(&mut h);
     h.run_steps(6);
     open_settings_category(&mut h, "MCP connections");
     h.get_by_label("MCP clients").scroll_to_me();
@@ -6557,6 +6565,7 @@ fn header_fits_the_gear_the_bell_and_the_pre_release_switch() {
                 alerts: vec![],
             });
             let (mut h, _) = harness_with(evs, ViewMode::Grid, theme, true, 1.0);
+            all_surfaces(&mut h);
             h.set_size(egui::vec2(width, 800.0));
             h.run_steps(2);
             h.state_mut().as_mut().unwrap().settings.nightly_enabled = true;
@@ -6674,6 +6683,7 @@ fn search_shortcut_finds_an_app_by_subsequence() {
 #[test]
 fn search_shortcut_stays_off_behind_extension_details() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1440.0, 900.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -6762,6 +6772,7 @@ fn search_shortcut_shows_the_scope_buttons_before_any_text() {
 #[test]
 fn search_scope_button_scopes_the_query_and_keeps_the_field_focused() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.run_steps(4);
     let all_apps = h.state().as_ref().unwrap().visible_ids_for_test().len();
     h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
@@ -6797,6 +6808,7 @@ fn search_scope_button_scopes_the_query_and_keeps_the_field_focused() {
 #[test]
 fn search_scope_the_build_does_not_offer_still_filters_the_app_cards() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.run_steps(4);
     let ui = h.state_mut().as_mut().unwrap();
     ui.set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
@@ -6830,6 +6842,7 @@ fn dark_ink_catalog() -> artcraft_launcher_core::extensions::CatalogPage {
 #[test]
 fn search_scoped_to_extensions_waits_for_the_catalogue() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     let (reply, held) = std::sync::mpsc::channel();
     CATALOG_REPLY.set(Some(held));
     search_plugins_for_dark(&mut h);
@@ -6848,6 +6861,7 @@ fn search_scoped_to_extensions_waits_for_the_catalogue() {
 #[test]
 fn search_scoped_to_extensions_shows_a_failed_catalogue_with_retry() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     search_plugins_for_dark(&mut h);
     assert!(h.query_by_label("No matching extensions").is_none(), "a catalogue that failed to load is not \"no match\"");
     assert!(h.query_by_label("offline").is_some(), "the results must say why the catalogue is missing");
@@ -6868,6 +6882,7 @@ fn search_scoped_to_extensions_shows_a_failed_catalogue_with_retry() {
 #[test]
 fn search_mixed_list_shows_a_failed_catalogue_above_other_results() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.run_steps(4);
     let launcher = h.state_mut().as_mut().expect("launcher");
     launcher.set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
@@ -6903,6 +6918,7 @@ fn search_said(h: &Harness<'static, Option<LauncherUi>>, text: &str) -> Option<S
 #[test]
 fn search_scoped_to_extensions_waits_for_later_catalogue_pages() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     let (first, held) = std::sync::mpsc::channel();
     CATALOG_REPLY.set(Some(held));
     search_plugins_for_dark(&mut h);
@@ -6923,6 +6939,7 @@ fn search_scoped_to_extensions_waits_for_later_catalogue_pages() {
 #[test]
 fn search_scoped_to_extensions_says_when_only_part_of_the_catalogue_loaded() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     let (first, held) = std::sync::mpsc::channel();
     first.send(Ok(light_ink_first_page())).expect("the reply is held");
     CATALOG_REPLY.set(Some(held));
@@ -7144,6 +7161,7 @@ fn search_results_close_when_tab_leaves_the_last_result() {
 #[test]
 fn global_search_results_scroll_inside_a_short_window() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1200.0, 500.0));
     // The bundled fonts have no "↵" for the active row's Open badge; the app draws tofu for it.
     h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
@@ -7245,6 +7263,7 @@ fn wait_for_fonts(h: &mut Harness<'static, Option<LauncherUi>>) {
 #[test]
 fn global_search_keeps_the_keyboard_focus_on_its_result_when_another_joins_above_it() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1200.0, 700.0));
     h.run_steps(4);
     let item = |name: &str| {
@@ -7346,6 +7365,7 @@ fn search_scoped_to_fonts_waits_for_the_fonts_and_keeps_the_keyboard_in_the_fiel
     use craft_font_manager::{Catalog, FontEnv, Options};
     use std::sync::Arc;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.run_steps(4);
     let (release, held) = std::sync::mpsc::channel();
     let store: Arc<dyn Installer> = Arc::new(HeldFontStore(std::sync::Mutex::new(held)));
@@ -7393,6 +7413,7 @@ fn search_scoped_to_fonts_waits_for_the_fonts_and_keeps_the_keyboard_in_the_fiel
 #[test]
 fn global_search_up_and_enter_open_a_visible_result_from_a_hidden_focused_one() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1200.0, 500.0));
     // The bundled fonts have no "↵" for the active row's Open badge; the app draws tofu for it.
     h.ctx.set_missing_glyph_policy(egui::MissingGlyphPolicy::Tofu);
@@ -7460,6 +7481,7 @@ fn global_search_up_and_enter_open_a_visible_result_from_a_hidden_focused_one() 
 #[test]
 fn font_preview_size_slider_updates_the_point_readout_with_keyboard() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1348.0, 844.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -7482,6 +7504,7 @@ fn font_preview_size_slider_updates_the_point_readout_with_keyboard() {
 #[test]
 fn font_grid_shows_three_specimens_across_at_reference_width() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1348.0, 844.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -7503,6 +7526,7 @@ fn font_grid_shows_three_specimens_across_at_reference_width() {
 #[test]
 fn font_grid_filter_survives_closing_the_popover_and_can_be_cleared() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1440.0, 900.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -7547,6 +7571,7 @@ fn font_grid_filter_survives_closing_the_popover_and_can_be_cleared() {
 #[test]
 fn extension_host_tiles_work_without_an_editorial_feature() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1440.0, 900.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -7576,6 +7601,7 @@ fn extension_host_tiles_work_without_an_editorial_feature() {
 #[test]
 fn untracked_extension_tabs_hide_the_catalog_controls() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1440.0, 900.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -7605,6 +7631,7 @@ fn untracked_extension_tabs_hide_the_catalog_controls() {
 #[test]
 fn feature_flags_default_off_hide_their_pages_on_stable() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(6);
 
@@ -7663,6 +7690,7 @@ fn feature_flags_default_off_hide_their_pages_on_stable() {
 fn a_click_in_the_page_leaves_the_drawn_page_as_the_one_that_drew() {
     use artcraft_launcher_ui_egui::{Drawn, Page};
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(4);
     h.state_mut().as_mut().unwrap().set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
@@ -7690,6 +7718,7 @@ fn a_click_in_the_page_leaves_the_drawn_page_as_the_one_that_drew() {
 fn settings_and_nightly_are_drawn_in_their_own_name() {
     use artcraft_launcher_ui_egui::{Drawn, Page};
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.state_mut().as_mut().unwrap().settings.nightly_enabled = true;
     h.run_steps(4);
@@ -7706,6 +7735,7 @@ fn settings_and_nightly_are_drawn_in_their_own_name() {
 fn feature_flags_enable_extensions_ai_connections_and_themecraft_sync() {
     use artcraft_launcher_core::protocol::FeatureFlags;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(4);
     if let Some(ui) = h.state_mut().as_mut() {
@@ -7749,6 +7779,7 @@ fn feature_flags_enable_extensions_ai_connections_and_themecraft_sync() {
 #[test]
 fn extension_filter_dropdown_picks_a_host_inside_the_filters_popover() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1440.0, 900.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -7840,6 +7871,7 @@ fn extension_filter_dropdown_picks_a_host_inside_the_filters_popover() {
 #[test]
 fn font_filter_dropdown_picks_a_source_inside_the_filters_popover() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1440.0, 900.0));
     h.run_steps(4);
     let ctx = h.ctx.clone();
@@ -7949,6 +7981,7 @@ fn at_scroll_zero_the_first_row_starts_whole_below_the_toolbar() {
 #[test]
 fn redesigned_header_adapts_below_1200_px_and_moves_search_when_narrow() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.run_steps(4);
     h.state_mut().as_mut().unwrap().set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags { extensions: true, ..Default::default() });
     for width in [1280.0, 960.0, 720.0, 560.0] {
@@ -8127,6 +8160,7 @@ fn table_pinned_rows_move_with_the_card_order_locked() {
 fn compact_header_menu_keeps_all_pages_and_window_controls_reachable() {
     use artcraft_launcher_ui_egui::TitleBar;
     let (mut h, _) = harness_with_title_bar(events(), ViewMode::Grid, egui::Theme::Dark, true, 1.0, TitleBar::Custom);
+    all_surfaces(&mut h);
     h.run_steps(4);
     let launcher = h.state_mut().as_mut().unwrap();
     launcher.settings.nightly_enabled = true;
@@ -8159,6 +8193,7 @@ fn compact_header_menu_keeps_all_pages_and_window_controls_reachable() {
 #[test]
 fn settings_sidebar_scrolls_to_a_focused_category_in_a_short_window() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.run_steps(4);
     h.state_mut().as_mut().unwrap().set_feature_flags(artcraft_launcher_core::protocol::FeatureFlags {
         extensions: true,
@@ -8188,6 +8223,7 @@ fn advanced_shows_the_nightly_mcp_row_only_with_the_agents_flag() {
         let mut evs = events();
         evs.push(Event::Mcp { agents: McpAgents { flag_on, ..Default::default() } });
         let (mut h, _sent) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+        all_surfaces(&mut h);
         h.run_steps(6);
         open_settings_category(&mut h, "Advanced");
         h.get_by_label("Enable Nightly builds…");
@@ -8430,6 +8466,7 @@ fn dragging_a_card_by_its_mark_reorders_it_and_escape_puts_the_order_and_sort_ba
 fn a_card_drag_released_on_another_page_moves_nothing_on_the_way_back() {
     use artcraft_launcher_ui_egui::Page;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     unlock_card_order(&mut h);
     h.run_steps(6);
     let before = h.state().as_ref().unwrap().visible_ids_for_test();
@@ -8499,6 +8536,7 @@ fn settings_extensions_controls_stay_off_until_a_feature_exists() {
     use artcraft_launcher_core::protocol::FeatureFlags;
     use egui::accesskit::{Role, Toggled};
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(4);
     if let Some(ui) = h.state_mut().as_mut() {
@@ -8798,6 +8836,7 @@ fn escape_in_details_version_menu_closes_only_the_menu() {
 #[test]
 fn nightly_settings_button_opens_advanced_settings_category() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
+    all_surfaces(&mut h);
     h.set_size(egui::vec2(1280.0, 820.0));
     h.run_steps(4);
     open_settings_category(&mut h, "Appearance");
@@ -8843,4 +8882,85 @@ fn the_interface_names_no_upstream_product_site_or_chat() {
             check(&h, &format!("Settings > {category}"));
         }
     }
+}
+
+/// Turns on the parts of the interface Gradespace Suite hides, for the upstream tests that cover them.
+fn all_surfaces(h: &mut egui_kittest::Harness<'_, Option<LauncherUi>>) {
+    h.state_mut().as_mut().expect("the launcher is built on the first frame").set_surfaces(artcraft_launcher_ui_egui::Surfaces::ALL);
+    h.run_steps(1);
+}
+
+/// Gradespace Suite hides the Fonts and Extensions pages, MCP connections, AI connections and the
+/// Nightly channel. Every way in that the tests know of (the header, Settings, search scopes,
+/// preview routes, saved settings and upstream's feature flags) must lead back to the apps.
+#[test]
+fn gradespace_hides_fonts_extensions_agents_ai_connections_and_nightly() {
+    use artcraft_launcher_core::protocol::{FeatureFlags, McpAgents};
+    use artcraft_launcher_ui_egui::Page;
+    let mut evs = events();
+    evs.push(Event::Mcp { agents: McpAgents { flag_on: true, ..Default::default() } });
+    let (mut h, _) = harness_with(evs, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
+    h.set_size(egui::vec2(1440.0, 900.0));
+    h.run_steps(4);
+    {
+        let launcher = h.state_mut().as_mut().unwrap();
+        assert_eq!(launcher.surfaces(), artcraft_launcher_ui_egui::Surfaces::GRADESPACE);
+        launcher.set_feature_flags(FeatureFlags { extensions: true, ai_connections: true, themecraft_sync: true });
+        launcher.settings.nightly_enabled = true;
+    }
+    h.run_steps(6);
+    let hidden = ["Fonts", "Extensions", "Nightly", "Add a community app", "MCP connections", "API & Local Models"];
+    for label in hidden {
+        assert!(h.query_by_label(label).is_none(), "the apps page offers {label}");
+    }
+
+    // The pages themselves, asked for directly or by a preview route, give the apps page.
+    for page in [Page::Fonts, Page::Extensions] {
+        h.state_mut().as_mut().unwrap().set_page(page);
+        h.run_steps(2);
+        assert_eq!(h.state().as_ref().unwrap().page(), Page::Apps, "{page:?} was reached");
+    }
+    let ctx = h.ctx.clone();
+    for route in ["/fonts?view=grid", "/extensions/discover"] {
+        h.state_mut().as_mut().unwrap().preview_route(&ctx, route).expect("a known route");
+        h.run_steps(2);
+        assert_eq!(h.state().as_ref().unwrap().page(), Page::Apps, "{route} was reached");
+    }
+
+    // Search offers no fonts or extensions scope, and a typed prefix searches the apps.
+    h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::K);
+    h.run_steps(2);
+    let field = h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search apps");
+    let below = field.rect().bottom();
+    field.type_text("fonts: txtur");
+    h.run_steps(4);
+    for scope in ["Fonts", "Extensions"] {
+        assert!(
+            h.query_all_by_role_and_label(egui::accesskit::Role::Button, scope).all(|n| n.rect().top() < below),
+            "search offers the {scope} scope"
+        );
+    }
+    h.key_press(egui::Key::Escape);
+    h.run_steps(4);
+
+    // Settings lists none of the hidden categories, and a route to one opens General.
+    h.get_by_label("Settings").click();
+    h.run_steps(4);
+    for label in hidden {
+        assert!(h.query_by_label(label).is_none(), "Settings offers {label}");
+    }
+    h.state_mut().as_mut().unwrap().preview_route(&ctx, "/settings/ai-agents").expect("a known route");
+    h.run_steps(4);
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Language");
+    assert!(h.query_by_label("MCP connections").is_none(), "the MCP connections page was reached");
+
+    // Advanced has no Nightly section or MCP row, and the Nightly consent cannot be opened.
+    open_settings_category(&mut h, "Advanced");
+    for label in ["Enable Nightly builds…", "Allow MCP connections for Nightly apps"] {
+        assert!(h.query_by_label(label).is_none(), "Advanced offers {label}");
+    }
+    h.state_mut().as_mut().unwrap().preview_route(&ctx, "/settings/advanced?modal=nightly-opt-in").expect("a known route");
+    h.run_steps(4);
+    assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "the Nightly consent opened");
+    assert!(h.query_by_label("Nightly").is_none(), "the Nightly channel was reached");
 }

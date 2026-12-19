@@ -58,14 +58,14 @@ impl Scope {
     }
 }
 
-/// The sections this build offers: no Fonts on the web build, Extensions only with its flag.
-/// A keyword for a section that is not offered is plain query text.
-pub(crate) fn available(extensions: bool) -> Vec<Scope> {
+/// The sections this build offers: Fonts only where the Fonts page is (never on the web build),
+/// Extensions only where its page is. A keyword for a section that is not offered is plain query text.
+pub(crate) fn available(fonts: bool, extensions: bool) -> Vec<Scope> {
     Scope::ALL
         .into_iter()
         .filter(|scope| match scope {
             Scope::Apps => true,
-            Scope::Fonts => cfg!(not(target_arch = "wasm32")),
+            Scope::Fonts => fonts && cfg!(not(target_arch = "wasm32")),
             Scope::Extensions => extensions,
         })
         .collect()

@@ -317,10 +317,12 @@ impl LauncherUi {
         use Category::*;
         match section {
             General | Updates | Appearance => true,
-            Storage | Fonts | Advanced => self.caps.manage_apps,
-            Agents => self.caps.manage_apps && self.mcp_agents.flag_on,
-            AiConnections => self.caps.manage_apps && self.flags.ai_connections,
-            Extensions => self.flags.extensions,
+            Storage | Advanced => self.caps.manage_apps,
+            // Gradespace Suite hides these four ([`crate::Surfaces`]).
+            Fonts => self.caps.manage_apps && self.surfaces.fonts,
+            Agents => self.caps.manage_apps && self.mcp_agents.flag_on && self.surfaces.agents,
+            AiConnections => self.caps.manage_apps && self.flags.ai_connections && self.surfaces.ai_connections,
+            Extensions => self.extensions_shown(),
         }
     }
 

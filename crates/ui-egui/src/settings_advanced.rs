@@ -39,8 +39,11 @@ fn reset_settings(current: &Settings) -> Settings {
 impl LauncherUi {
     pub(crate) fn settings_advanced(&mut self, ui: &mut Ui, host: &mut dyn Host) {
         let t = Tokens::get(ui.ctx());
-        self.settings_nightly(ui, &t);
-        ui.add_space(24.0);
+        // Gradespace Suite hides the Developer Build channel ([`crate::Surfaces::nightly`]).
+        if self.surfaces.nightly {
+            self.settings_nightly(ui, &t);
+            ui.add_space(24.0);
+        }
         ui.label(widgets::heading(tl!("Network"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
         ui.add_space(10.0);
         rows_card(ui, |ui| {
@@ -103,8 +106,9 @@ impl LauncherUi {
             }
             ui.add_space(14.0);
         });
-        // Without the `AI-MCP` flag nothing about MCP connections is shown, this row included.
-        if self.mcp_agents.flag_on {
+        // Without the `AI-MCP` flag nothing about MCP connections is shown, this row included;
+        // Gradespace Suite hides them too ([`crate::Surfaces::agents`]).
+        if self.mcp_agents.flag_on && self.surfaces.agents {
             ui.add_space(10.0);
             rows_card(ui, |ui| {
                 // Nightly apps take no agent connections yet, so the switch stays off and can't be

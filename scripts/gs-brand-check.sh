@@ -71,7 +71,7 @@ if grep -q 'DATA_DIR: &str = if cfg!' crates/core/src/gradespace.rs && grep -q '
   ok "data folders are Gradespace Suite's own"; else bad "data folders are still upstream's"; fi
 
 # 8. The colours are Gradespace's.
-if grep -q 'accent: appearance_color(dark, 0x9d97ff, 0x241ad0)' crates/ui-egui/src/theme.rs && grep -q 'bg: appearance_color(dark, 0x0f1120, 0xf6f7fb)' crates/ui-egui/src/theme.rs; then
+if grep -q 'accent: appearance_color(dark, 0x4f8cff, 0x241ad0)' crates/ui-egui/src/theme.rs && grep -q 'bg: appearance_color(dark, 0x0f1120, 0xf6f7fb)' crates/ui-egui/src/theme.rs; then
   ok "the interface uses the Gradespace palette"; else bad "the Gradespace palette is not applied"; fi
 
 # 9. The origin is stated and upstream's copyright is kept.

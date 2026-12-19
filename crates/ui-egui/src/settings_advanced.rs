@@ -44,6 +44,17 @@ impl LauncherUi {
             self.settings_nightly(ui, &t);
             ui.add_space(24.0);
         }
+        // Gradespace Suite makes no requests of its own, so a proxy would do nothing ([`crate::Surfaces::network`]).
+        if self.surfaces.network {
+            self.settings_network(ui, &t);
+        }
+        ui.label(widgets::heading(tl!("Reset"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
+        ui.add_space(10.0);
+        rows_card(ui, |ui| self.reset_row(ui, host));
+        ui.add_space(14.0);
+    }
+
+    fn settings_network(&mut self, ui: &mut Ui, t: &Tokens) {
         ui.label(widgets::heading(tl!("Network"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
         ui.add_space(10.0);
         rows_card(ui, |ui| {
@@ -61,10 +72,6 @@ impl LauncherUi {
             });
         });
         ui.add_space(24.0);
-        ui.label(widgets::heading(tl!("Reset"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
-        ui.add_space(10.0);
-        rows_card(ui, |ui| self.reset_row(ui, host));
-        ui.add_space(14.0);
     }
 
     /// Independent nightly discovery; the ordinary beta/RC filter stays in Updates.
@@ -343,7 +350,7 @@ mod tests {
                 move |ui, state: &mut Option<LauncherUi>| {
                     if let Some(backend) = backend.take() {
                         let settings = Settings { language: "en".into(), ..Settings::default() };
-                        *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), settings));
+                        *state = Some(LauncherUi::new_upstream_apps(ui.ctx(), Box::new(backend), settings));
                     }
                     if let Some(launcher) = state.as_mut() {
                         launcher.settings_advanced_card(ui, &mut Desktop);

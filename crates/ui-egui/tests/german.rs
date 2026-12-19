@@ -136,7 +136,7 @@ fn harness_language(
                     } else {
                         artcraft_launcher_ui_egui::theme::ThemeChoice::Light
                     };
-                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), s));
+                    *state = Some(upstream_apps(ui.ctx(), Box::new(b), s));
                 }
                 if let Some(l) = state.as_mut() {
                     l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -297,4 +297,16 @@ fn main_buttons_fit_the_narrowest_window(language: &str) {
             }
         }
     }
+}
+
+/// Upstream's Apps page, which these tests cover ([`Surfaces::UPSTREAM_APPS`]): Gradespace Suite
+/// opens on its Home page and offers no installs.
+fn upstream_apps(
+    ctx: &egui::Context,
+    backend: Box<dyn artcraft_launcher_core::protocol::Backend>,
+    settings: artcraft_launcher_ui_egui::Settings,
+) -> LauncherUi {
+    let mut ui = LauncherUi::new(ctx, backend, settings);
+    ui.set_surfaces(artcraft_launcher_ui_egui::Surfaces::UPSTREAM_APPS);
+    ui
 }

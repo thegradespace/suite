@@ -29,6 +29,7 @@ mod catalog_layout;
 mod catalog_sort;
 #[cfg(not(target_arch = "wasm32"))]
 mod cjk_font;
+mod convert_panel;
 pub mod density;
 mod details;
 mod details_collapse;
@@ -47,6 +48,7 @@ mod fonts;
 pub use fonts::font_store_folder;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod framework;
+mod home;
 pub mod i18n;
 pub mod icons;
 mod install_target;

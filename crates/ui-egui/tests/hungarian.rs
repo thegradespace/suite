@@ -108,7 +108,7 @@ fn harness_on(view: ViewMode, os: Os) -> Harness<'static, Option<LauncherUi>> {
                 if state.is_none()
                     && let Some(b) = backend.take()
                 {
-                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), settings.clone()));
+                    *state = Some(upstream_apps(ui.ctx(), Box::new(b), settings.clone()));
                 }
                 if let Some(l) = state.as_mut() {
                     l.logic(&ui.ctx().clone(), &mut DesktopHost);
@@ -193,4 +193,16 @@ fn check_settings_layout() {
     h.get_by_label("Kész").click();
     h.run_steps(4);
     assert!(h.query_by_label("Kész").is_none(), "Done must still close the resized settings page");
+}
+
+/// Upstream's Apps page, which these tests cover ([`Surfaces::UPSTREAM_APPS`]): Gradespace Suite
+/// opens on its Home page and offers no installs.
+fn upstream_apps(
+    ctx: &egui::Context,
+    backend: Box<dyn artcraft_launcher_core::protocol::Backend>,
+    settings: artcraft_launcher_ui_egui::Settings,
+) -> LauncherUi {
+    let mut ui = LauncherUi::new(ctx, backend, settings);
+    ui.set_surfaces(artcraft_launcher_ui_egui::Surfaces::UPSTREAM_APPS);
+    ui
 }

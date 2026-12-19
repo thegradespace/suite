@@ -1267,6 +1267,32 @@ pub(crate) fn launch_with_notice(app: &CraftApp, installed: &Installed, paths: &
     .map_err(|e| format!("Couldn't open {}: {e}", app.name))
 }
 
+/// Opens the document `file` in the installed app: on macOS through Launch Services
+/// (`open -a <bundle> <file>`), so the app gets it as an open-document request; elsewhere as the
+/// program's first argument.
+pub fn open_file(app: &CraftApp, installed: &Installed, file: &Path) -> Result<(), String> {
+    let name = file.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    if !file.exists() {
+        return Err(format!("{name} isn't there any more."));
+    }
+    let path = Path::new(&installed.location);
+    let file_arg = vec![file.to_string_lossy().into_owned()];
+    match installed.source {
+        InstallSource::Flatpak => {
+            let mut cmd = process::flatpak_command();
+            cmd.arg("run");
+            cmd.arg(crate::packages::flatpak_scope(installed.installation.as_deref()));
+            cmd.arg(installed.package.clone().unwrap_or_else(|| app.bundle_id()));
+            cmd.arg(file);
+            process::spawn_app(cmd, None)
+        }
+        _ if cfg!(target_os = "macos") && path.extension().is_some_and(|e| e == "app") => process::open_file_in_app(path, file),
+        _ if is_resolved_location(path) => process::launch_binary(path, &file_arg),
+        _ => Err(format!("{} isn't where it was installed ({})", app.name, path.display())),
+    }
+    .map_err(|e| format!("Couldn't open {name} in {}: {e}", app.name))
+}
+
 /// Whether `location` names a program that is really there. Only a full path counts: detection
 /// stores the bare app name (`WordCraft`) when it can't find the exe, and `exists()` on that
 /// looks in the launcher's working folder, which is its own install folder. With the apps in a

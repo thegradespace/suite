@@ -721,6 +721,14 @@ pub fn open_app(bundle: &Path, args: &[String]) -> Result<(), String> {
     spawn_app(cmd, None)
 }
 
+/// macOS: opens `file` in the `.app` bundle `bundle` (`open -a <bundle> <file>`), whatever app
+/// the system would pick for its type.
+pub fn open_file_in_app(bundle: &Path, file: &Path) -> Result<(), String> {
+    let mut cmd = command("open");
+    cmd.arg("-a").arg(bundle).arg(file);
+    spawn_app(cmd, None)
+}
+
 /// The system's default opener for `target`: `explorer` on Windows, `open` on macOS, and
 /// `xdg-open` elsewhere (on the host, through `flatpak-spawn --host`, inside the sandbox).
 fn opener(target: &std::ffi::OsStr) -> Result<Command, String> {

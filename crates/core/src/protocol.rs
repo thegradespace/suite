@@ -79,6 +79,30 @@ pub enum Command {
     Reveal {
         app: String,
     },
+    /// Open the document at `path` in the installed app `app`, or with the system's default app
+    /// when `app` is `None`. A failure arrives as [`Event::Notice`].
+    OpenFile {
+        app: Option<String>,
+        path: String,
+    },
+    /// Show the file at `path` in the file manager.
+    RevealFile {
+        path: String,
+    },
+    /// Turn the file at `input` into type `to` (`"pdf"`, no dot) with the command-line tool of the
+    /// installed app `app`, writing the result beside it under a name nothing has yet
+    /// ([`crate::convert::output_path`]). `job` is the caller's own number for it: the result
+    /// arrives as [`Event::ConvertFinished`] with the same number.
+    Convert {
+        job: u64,
+        app: String,
+        input: String,
+        to: String,
+    },
+    /// Stop conversion `job`. It ends with [`Event::ConvertFinished`] carrying [`CANCELLED`].
+    CancelConvert {
+        job: u64,
+    },
     /// Create a desktop shortcut for an installed app (Windows).
     CreateDesktopShortcut {
         app: String,
@@ -435,6 +459,12 @@ pub enum Event {
     /// (e.g. creating a desktop shortcut). Does not clear `Progress` state.
     Notice {
         app: String,
+        result: Result<String, String>,
+    },
+    /// Conversion `job` ([`Command::Convert`]) ended: the path of the file it wrote, or why it
+    /// wrote nothing ([`CANCELLED`] when it was stopped).
+    ConvertFinished {
+        job: u64,
         result: Result<String, String>,
     },
     /// Showing the installed Nightly copy failed. This side action does not own a job phase.

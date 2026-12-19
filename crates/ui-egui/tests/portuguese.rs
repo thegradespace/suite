@@ -93,7 +93,7 @@ fn harness(view: ViewMode) -> Harness<'static, Option<LauncherUi>> {
                 if state.is_none()
                     && let Some(b) = backend.take()
                 {
-                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), settings.clone()));
+                    *state = Some(upstream_apps(ui.ctx(), Box::new(b), settings.clone()));
                 }
                 if let Some(l) = state.as_mut() {
                     l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -137,4 +137,16 @@ fn the_table_shows_the_longest_dates_whole() {
     let date = h.get_all_by_label_contains(text).next().expect("a release date in details");
     // A label cut with an ellipsis keeps its full text, so only its width tells.
     assert!(date.rect().width() >= whole - 0.5, "{:?} of {whole}", date.rect());
+}
+
+/// Upstream's Apps page, which these tests cover ([`Surfaces::UPSTREAM_APPS`]): Gradespace Suite
+/// opens on its Home page and offers no installs.
+fn upstream_apps(
+    ctx: &egui::Context,
+    backend: Box<dyn artcraft_launcher_core::protocol::Backend>,
+    settings: artcraft_launcher_ui_egui::Settings,
+) -> LauncherUi {
+    let mut ui = LauncherUi::new(ctx, backend, settings);
+    ui.set_surfaces(artcraft_launcher_ui_egui::Surfaces::UPSTREAM_APPS);
+    ui
 }

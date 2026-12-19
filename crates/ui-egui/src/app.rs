@@ -86,6 +86,12 @@ pub trait Host {
     fn pick_folder(&mut self, _initial: Option<&str>) -> Option<String> {
         None
     }
+    /// Asks for one file, with `title` on the chooser. `types` lists the file endings offered
+    /// (`"pdf"`, no dot); empty offers any file. `None` when the person cancels, or the host
+    /// can't ask.
+    fn pick_file(&mut self, _title: &str, _types: &[&str]) -> Option<String> {
+        None
+    }
     /// The folder a new install of this format goes inside when the person hasn't chosen one, so
     /// the install-folder field can show that folder instead of only saying "System default".
     /// `arch` is the package's architecture when the release names one. `None` when this host
@@ -141,6 +147,8 @@ pub trait Host {
 /// The launcher's pages, switched by the toggle at the start of the toolbar.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Page {
+    /// Gradespace's Home: new documents, recent files and drop to convert ([`crate::Surfaces::home`]).
+    Home,
     /// The Craft App Suite.
     #[default]
     Apps,
@@ -199,6 +207,17 @@ pub(crate) enum UiAction {
     Toast {
         text: String,
         error: bool,
+    },
+    /// [`Command::OpenFile`], and the file goes to the top of the recent files.
+    OpenFile {
+        app: Option<String>,
+        path: String,
+    },
+    /// Start converting the dropped file into type `to` ([`Command::Convert`]) with app `app`.
+    Convert {
+        app: String,
+        input: String,
+        to: String,
     },
 }
 
@@ -394,6 +413,17 @@ pub struct LauncherUi {
     pub(crate) order_moved_at: f64,
     /// The cards the page on screen shows, in order: what a card may trade places with.
     pub(crate) cards_on_screen: Vec<&'static str>,
+    /// The catalog ids the Home page uses for Write, Sheets, Slides and PDF, in
+    /// [`Tool::ALL`](artcraft_launcher_core::convert::Tool::ALL) order.
+    pub(crate) home_apps: [&'static str; 4],
+    /// The drop-to-convert panel, while it is open.
+    pub(crate) convert: Option<crate::convert_panel::Panel>,
+    /// The number the next conversion is sent with.
+    pub(crate) next_convert_job: u64,
+    /// Which recent files were missing when last looked at, and when (input time) that was.
+    pub(crate) recent_missing: (f64, std::collections::HashSet<String>),
+    /// A preview route draws the drop overlay as if this file were held over the window.
+    pub(crate) preview_drop: Option<String>,
 }
 
 /// The language to draw in: the preference, or English where it needs a CJK font the system
@@ -524,7 +554,7 @@ impl LauncherUi {
             was_focused: true,
             auto_update_attempted: std::collections::BTreeSet::new(),
             discord_url: artcraft_launcher_core::catalog::DISCORD_URL,
-            page: Page::Apps,
+            page: if crate::Surfaces::default().home { Page::Home } else { Page::Apps },
             drawn: Drawn::Nothing,
             #[cfg(not(target_arch = "wasm32"))]
             fonts: crate::fonts::FontsTab::new(),
@@ -539,6 +569,11 @@ impl LauncherUi {
             order_grab: egui::Vec2::ZERO,
             order_moved_at: f64::NEG_INFINITY,
             cards_on_screen: Vec::new(),
+            home_apps: artcraft_launcher_core::convert::Tool::ALL.map(|tool| tool.app_id()),
+            convert: None,
+            next_convert_job: 1,
+            recent_missing: (f64::NEG_INFINITY, Default::default()),
+            preview_drop: None,
         }
     }
 
@@ -570,6 +605,10 @@ impl LauncherUi {
     pub fn preview_route(&mut self, ctx: &egui::Context, route: &str) -> Result<(), String> {
         use crate::settings_dialog::Category;
         use crate::theme::ThemeChoice;
+        // Every route but Home's is on the Apps page or over it: Home comes first in Gradespace Suite.
+        if !route.starts_with("/home") {
+            self.set_page(Page::Apps);
+        }
         match route {
             "/apps?theme=dark&view=medium" | "/apps?theme=light&view=medium" | "/apps?theme=dark&view=list" | "/apps?theme=light&view=list" => {
                 self.settings.theme = if route.contains("theme=light") { ThemeChoice::Light } else { ThemeChoice::Dark };
@@ -618,6 +657,19 @@ impl LauncherUi {
                 self.flags.extensions = true;
                 self.set_page(Page::Extensions);
                 self.extensions.tab = if route.ends_with("installed") { crate::extensions::Tab::Installed } else { crate::extensions::Tab::Discover };
+            }
+            // Gradespace's Home page, its drop overlay and the convert panel for the newest recent file.
+            "/home?theme=light" | "/home?theme=dark" | "/home/drop" | "/home/convert" => {
+                self.set_page(Page::Home);
+                self.settings.theme = if route.ends_with("theme=dark") { ThemeChoice::Dark } else { ThemeChoice::Light };
+                if route == "/home/drop" {
+                    self.preview_drop = Some(self.settings.recent_files.first().map(|f| crate::home::file_name(&f.path)).unwrap_or_default());
+                }
+                if route == "/home/convert"
+                    && let Some(file) = self.settings.recent_files.first()
+                {
+                    self.open_convert(file.path.clone());
+                }
             }
             _ => return Err(format!("Unknown preview route {route}")),
         }
@@ -800,6 +852,18 @@ impl LauncherUi {
                     self.last_detect = self.backend.now();
                 }
                 UiAction::Toast { text, error } => self.queue_toast(text.clone(), *error),
+                UiAction::OpenFile { app, path } => {
+                    self.settings.remember_file(path, app.as_deref().unwrap_or_default(), self.backend.now());
+                    self.backend.send(Command::OpenFile { app: app.clone(), path: path.clone() });
+                }
+                UiAction::Convert { app, input, to } => {
+                    let job = self.next_convert_job;
+                    self.next_convert_job += 1;
+                    if let Some(panel) = &mut self.convert {
+                        panel.started(job, to);
+                    }
+                    self.backend.send(Command::Convert { job, app: app.clone(), input: input.clone(), to: to.clone() });
+                }
             }
             self.flushed.push(action.clone());
         }
@@ -1002,6 +1066,11 @@ impl LauncherUi {
                 self.backend.send(Command::Detect);
                 true
             }
+            // Without release checks nothing offers an install or update, whatever a backend says.
+            Event::Latest { .. } | Event::Paused { .. } | Event::ReadyToInstall { .. } | Event::Installable { .. } if !self.surfaces.installs => {
+                false
+            }
+            Event::Progress { app, .. } if !self.surfaces.installs && app != artcraft_launcher_core::catalog::LAUNCHER_ID => false,
             Event::Latest { app, latest, from } => {
                 self.on_latest(app, latest, from);
                 true
@@ -1090,6 +1159,10 @@ impl LauncherUi {
             Event::Notice { result, .. } => {
                 self.on_notice(result);
                 true
+            }
+            Event::ConvertFinished { job, result } => {
+                self.on_converted(job, result);
+                false
             }
             // Nightly never changes Stable scheduling or presentation.
             Event::NightlyStatus { .. }
@@ -1429,6 +1502,12 @@ impl LauncherUi {
             };
             let width = if settings_page { layout.rail.min(1360.0) } else { layout.rail };
             let rail = egui::Rect::from_center_size(room.center(), egui::vec2(width, room.height()));
+            if !settings_page && !self.nightly.active && self.page == Page::Home {
+                #[cfg(not(target_arch = "wasm32"))]
+                self.fonts.hidden();
+                self.home_page(ui, PagePlace { room, rail, header_has_search }, host);
+                return;
+            }
             if !settings_page && !self.nightly.active && (self.page == Page::Apps || (self.page == Page::Extensions && !self.extensions_shown())) {
                 self.set_page(Page::Apps);
                 self.drawn = Drawn::Page(self.page);
@@ -1497,6 +1576,7 @@ impl LauncherUi {
         }
         self.dialogs(&ctx, host);
         self.nightly_consent_modal(&ctx);
+        self.file_drop(&ctx);
         self.flush_actions();
         self.draw_toasts(&ctx);
         if host.title_bar() == TitleBar::Custom {
@@ -1642,6 +1722,7 @@ impl LauncherUi {
 
     pub fn set_page(&mut self, page: Page) {
         let shown = match page {
+            Page::Home => self.surfaces.home,
             Page::Apps => true,
             Page::Fonts => self.fonts_shown(),
             Page::Extensions => self.extensions_shown(),
@@ -1671,6 +1752,14 @@ impl LauncherUi {
     pub fn set_surfaces(&mut self, surfaces: crate::Surfaces) {
         self.surfaces = surfaces;
         self.set_page(self.page);
+    }
+
+    /// A launcher with upstream's Apps page ([`crate::Surfaces::UPSTREAM_APPS`]), for upstream's tests of it.
+    #[cfg(test)]
+    pub(crate) fn new_upstream_apps(ctx: &egui::Context, backend: Box<dyn Backend>, settings: Settings) -> Self {
+        let mut ui = Self::new(ctx, backend, settings);
+        ui.set_surfaces(crate::Surfaces::UPSTREAM_APPS);
+        ui
     }
 
     /// A launcher with every optional part shown, for the upstream tests of the parts Gradespace hides.
@@ -2031,7 +2120,7 @@ mod tests {
         let settings = Settings { language: "en".into(), notify: false, ..Settings::default() };
         let ctx = egui::Context::default();
         crate::framework::install_headless(&ctx);
-        (LauncherUi::new(&ctx, Box::new(backend), settings), sent, ctx)
+        (LauncherUi::new_upstream_apps(&ctx, Box::new(backend), settings), sent, ctx)
     }
 
     #[test]
@@ -2395,7 +2484,7 @@ mod tests {
                     if state.is_none()
                         && let Some(backend) = backend.take()
                     {
-                        *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), settings.clone()));
+                        *state = Some(LauncherUi::new_upstream_apps(ui.ctx(), Box::new(backend), settings.clone()));
                     }
                     if let Some(launcher) = state.as_mut() {
                         launcher.logic(&ui.ctx().clone(), &mut NoHost);
@@ -2632,7 +2721,7 @@ mod tests {
                     if state.is_none()
                         && let Some(backend) = backend.take()
                     {
-                        *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), settings.clone()));
+                        *state = Some(LauncherUi::new_upstream_apps(ui.ctx(), Box::new(backend), settings.clone()));
                     }
                     if let Some(launcher) = state.as_mut() {
                         launcher.logic(&ui.ctx().clone(), &mut NoHost);
@@ -2722,7 +2811,7 @@ mod tests {
                     if state.is_none()
                         && let Some(backend) = backend.take()
                     {
-                        *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), settings.clone()));
+                        *state = Some(LauncherUi::new_upstream_apps(ui.ctx(), Box::new(backend), settings.clone()));
                     }
                     if let Some(launcher) = state.as_mut() {
                         launcher.logic(&ui.ctx().clone(), &mut NoHost);

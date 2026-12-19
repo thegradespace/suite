@@ -123,6 +123,7 @@ impl LauncherUi {
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
                     let target_page = self.notice_pages.get(&n.id).copied().filter(|&page| match page {
+                        crate::Page::Home => self.surfaces.home,
                         crate::Page::Apps => true,
                         crate::Page::Fonts => self.fonts_shown(),
                         crate::Page::Extensions => self.extensions_shown(),

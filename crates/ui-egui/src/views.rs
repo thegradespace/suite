@@ -182,10 +182,11 @@ const TRAFFIC_LIGHTS_W: f32 = 72.0;
 /// Minimum inline width needed to keep global search inside the top header bar.
 const MIN_HEADER_SEARCH_W: f32 = 200.0;
 
-fn header_page_choices(nightly_visible: bool, fonts: bool, extensions: bool) -> Vec<(Option<Page>, widgets::Cell<'static>)> {
-    let mut choices: Vec<_> = pages(fonts, extensions).into_iter().map(|(page, cell)| (Some(page), cell)).collect();
+fn header_page_choices(nightly_visible: bool, home: bool, fonts: bool, extensions: bool) -> Vec<(Option<Page>, widgets::Cell<'static>)> {
+    let mut choices: Vec<_> = pages(home, fonts, extensions).into_iter().map(|(page, cell)| (Some(page), cell)).collect();
     if nightly_visible {
-        choices.insert(1, (None, widgets::Cell { label: tl!("Nightly"), tip: tl!("Developer Builds"), count: None }));
+        let after_apps = choices.iter().position(|(page, _)| *page == Some(Page::Apps)).map_or(1, |at| at + 1);
+        choices.insert(after_apps, (None, widgets::Cell { label: tl!("Nightly"), tip: tl!("Developer Builds"), count: None }));
     }
     choices
 }
@@ -196,6 +197,8 @@ fn header_page_sizes(choices: &[(Option<Page>, widgets::Cell<'static>)], nightly
         .map(|(page, _)| {
             let min_w = if wide_tabs {
                 match (page, nightly_visible) {
+                    (Some(Page::Home), true) => 78.0,
+                    (Some(Page::Home), false) => 106.0,
                     (Some(Page::Apps), true) => 78.0,
                     (None, true) => 85.0,
                     (Some(Page::Fonts), true) => 76.0,
@@ -234,7 +237,7 @@ impl LauncherUi {
         let width = ui.available_width();
         let wide_desktop = width >= 1200.0;
         let nightly_visible = self.nightly_tab_visible();
-        let choices = header_page_choices(nightly_visible, self.fonts_shown(), self.extensions_shown());
+        let choices = header_page_choices(nightly_visible, self.surfaces.home, self.fonts_shown(), self.extensions_shown());
         let tab_sizes = header_page_sizes(&choices, nightly_visible, wide_desktop);
         let tabs_w = header_pages_width(ui, &choices, &tab_sizes);
         let logo_style = self.settings.logo;
@@ -289,7 +292,7 @@ impl LauncherUi {
                 widgets::paint_focus_ring(ui, logo_rect.expand(4.0), &t);
             }
             if home.clicked() {
-                self.set_page(Page::Apps);
+                self.set_page(if self.surfaces.home { Page::Home } else { Page::Apps });
                 self.nightly.active = false;
                 self.detail = None;
                 self.dialog = None;
@@ -344,6 +347,11 @@ impl LauncherUi {
     }
 
     fn origin_tabs(&mut self, ui: &mut Ui) {
+        // Gradespace Suite lists only its own apps, so there is nothing to filter by origin.
+        if !self.surfaces.community_apps {
+            self.origin_filter = None;
+            return;
+        }
         if !self.settings.hide_community_apps {
             let options = [(None, tl!("All apps")), (Some(AppKind::Official), tl!("ArtCraft")), (Some(AppKind::Community), tl!("Community"))];
             let cells = options.map(|(kind, label)| (kind, widgets::Cell { label, tip: label, count: None }));
@@ -447,7 +455,7 @@ impl LauncherUi {
                     self.settings.filter = if showing { Filter::All } else { Filter::Hidden };
                 }
             }
-            let show_update = self.caps.manage_apps && updates > 0;
+            let show_update = self.caps.manage_apps && updates > 0 && self.surfaces.installs;
             // View (36) + gap (12) + Refresh (36), plus the measured localized Update all
             // caption and an allowance for the layout spacing.
             let update_width = widgets::button_width(ui, tl!("Update all"), 104.0);
@@ -457,6 +465,10 @@ impl LauncherUi {
                 ui.add_space((12.0 - ui.spacing().item_spacing.x).max(0.0));
                 ui.scope(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
+                    // Nothing to refresh without release checks ([`crate::Surfaces::installs`]).
+                    if !self.surfaces.installs {
+                        return;
+                    }
                     self.refresh_button(ui);
                     if show_update && !compact {
                         ui.add_space(-widgets::JOINED_OVERLAP);
@@ -1236,7 +1248,9 @@ impl LauncherUi {
         }
         let t = Tokens::get(ui.ctx());
         let now = self.backend.now();
-        let status = if self.checking {
+        let status = if !self.surfaces.installs {
+            crate::surfaces::offline_status().to_string()
+        } else if self.checking {
             tl!("Checking for updates…").to_string()
         } else if let Some(at) = self.settings.last_check {
             let ago = ago_text(at, now);
@@ -1520,6 +1534,7 @@ impl LauncherUi {
                     (None, None) if status == AppStatus::Unavailable && matches!(self.primary_action(&entry, &status), Primary::Download(_)) => {
                         (String::new(), None)
                     }
+                    (None, None) if !self.surfaces.installs => (crate::surfaces::installer_hint().to_string(), None),
                     (None, None) if status != AppStatus::Available => (model::entry_status_text(&entry, &status, self.caps.manage_apps).0, None),
                     (None, None) => (String::new(), None),
                 };
@@ -1904,6 +1919,10 @@ impl LauncherUi {
     }
 
     fn primary_action(&self, entry: &AppEntry, status: &AppStatus) -> Primary {
+        // Without release checks an app is opened or it isn't installed: nothing to fetch.
+        if !self.surfaces.installs {
+            return if status.is_installed() { Primary::Open } else { Primary::Unavailable(tl!("Not installed")) };
+        }
         if self.is_nightly_only(entry) {
             return Primary::Unavailable(tl!("Nightly only"));
         }
@@ -2251,7 +2270,10 @@ impl LauncherUi {
                 }
             }
             Primary::Unavailable(label) => {
-                ui.add_enabled_ui(false, |ui| widgets::button(ui, label, Kind::Secondary, main_w));
+                let button = ui.add_enabled_ui(false, |ui| widgets::button(ui, label, Kind::Secondary, main_w)).inner;
+                if !self.surfaces.installs {
+                    button.on_disabled_hover_text(crate::surfaces::installer_hint());
+                }
             }
         }
     }
@@ -2358,7 +2380,7 @@ impl LauncherUi {
                 self.dialog = Some(Dialog::Notes(id.clone()));
                 ui.close();
             }
-            if ui.button(tl!("Choose version")).clicked() {
+            if self.surfaces.installs && ui.button(tl!("Choose version")).clicked() {
                 self.open_versions(&id);
                 ui.close();
             }
@@ -2506,9 +2528,14 @@ enum PinDropAxis {
 
 /// The pages the toolbar's toggle offers, in order: the Craft App Suite, Fonts (desktop only),
 /// and Extensions when its feature flag is enabled; Gradespace Suite hides both
-/// ([`crate::Surfaces`]). With the Apps page alone there is no toggle.
-fn pages(fonts: bool, extensions: bool) -> Vec<(Page, widgets::Cell<'static>)> {
-    let mut pages = vec![(Page::Apps, widgets::Cell { label: tl!("Apps"), tip: tl!("Craft App Suite"), count: None })];
+/// ([`crate::Surfaces`]) and puts its Home page first. With the Apps page alone there is no toggle.
+fn pages(home: bool, fonts: bool, extensions: bool) -> Vec<(Page, widgets::Cell<'static>)> {
+    let mut pages = Vec::new();
+    if home {
+        let (label, tip) = crate::home::tab();
+        pages.push((Page::Home, widgets::Cell { label, tip, count: None }));
+    }
+    pages.push((Page::Apps, widgets::Cell { label: tl!("Apps"), tip: tl!("Craft App Suite"), count: None }));
     if fonts {
         pages.push((Page::Fonts, widgets::Cell { label: tl!("Fonts"), tip: tl!("Fonts for every Craft app"), count: None }));
     }

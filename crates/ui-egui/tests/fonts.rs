@@ -117,7 +117,7 @@ fn launcher(name: &str, language: &str) -> (Harness<'static, Option<LauncherUi>>
                 if state.is_none() {
                     let mut s = settings.clone();
                     s.theme = artcraft_launcher_ui_egui::theme::ThemeChoice::Dark;
-                    let mut launcher = LauncherUi::new(ui.ctx(), Box::new(Quiet), s);
+                    let mut launcher = upstream_apps(ui.ctx(), Box::new(Quiet), s);
                     // The Fonts page is hidden in Gradespace Suite; these tests cover it as upstream wrote it.
                     launcher.set_surfaces(artcraft_launcher_ui_egui::Surfaces::ALL);
                     if let Some(options) = options.take() {
@@ -513,4 +513,16 @@ fn the_fonts_toolbar_scrolls_away_and_back_to_top_brings_it_back() {
     h.run_steps(30);
     assert_eq!(h.get_by_label("All fonts").rect(), toolbar, "the page is back at its top");
     assert!(h.query_by_label("Back to top").is_none());
+}
+
+/// Upstream's Apps page, which these tests cover ([`Surfaces::UPSTREAM_APPS`]): Gradespace Suite
+/// opens on its Home page and offers no installs.
+fn upstream_apps(
+    ctx: &egui::Context,
+    backend: Box<dyn artcraft_launcher_core::protocol::Backend>,
+    settings: artcraft_launcher_ui_egui::Settings,
+) -> LauncherUi {
+    let mut ui = LauncherUi::new(ctx, backend, settings);
+    ui.set_surfaces(artcraft_launcher_ui_egui::Surfaces::UPSTREAM_APPS);
+    ui
 }

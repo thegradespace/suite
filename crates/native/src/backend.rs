@@ -195,6 +195,9 @@ struct Shared {
     feed_throttle: Mutex<FeedThrottle>,
     /// Apps whose details pictures are on their way (a second request meanwhile does nothing).
     pictures_busy: Mutex<std::collections::HashSet<&'static str>>,
+    /// Conversions running ([`Command::Convert`]), by the UI's number for each: setting the flag
+    /// stops it.
+    converts: Mutex<HashMap<u64, Arc<AtomicBool>>>,
 }
 
 #[derive(Clone, Copy)]
@@ -606,6 +609,7 @@ impl NativeBackend {
             feed_ok_at: Mutex::new(None),
             feed_throttle: Mutex::new(FeedThrottle::load(&paths.feed_throttle(), crate::now())),
             pictures_busy: Mutex::new(std::collections::HashSet::new()),
+            converts: Mutex::new(HashMap::new()),
             last_check: Mutex::new(None),
             last_forced: Mutex::new(None),
             reusing_forced: AtomicBool::new(false),
@@ -1619,6 +1623,56 @@ impl NativeBackend {
 
     fn installed(&self, app: &str) -> Option<Installed> {
         self.shared.installed.lock().unwrap_or_else(PoisonError::into_inner).get(app).cloned()
+    }
+
+    /// [`Command::OpenFile`]: in the installed app, or with the system's default app.
+    fn open_file(&self, app: Option<String>, path: String) {
+        let shared = self.shared.clone();
+        let file = std::path::PathBuf::from(path);
+        let Some(app) = app else {
+            (self.spawn)(Box::new(move || {
+                if let Err(e) = crate::process::open(file.as_os_str()) {
+                    shared.emit(Event::Notice { app: String::new(), result: Err(format!("Couldn't open it: {e}")) });
+                }
+            }));
+            return;
+        };
+        let Some(def) = CraftApp::by_id(&app) else {
+            return;
+        };
+        let Some(inst) = self.installed(&app) else {
+            self.shared.emit(Event::Notice { app, result: Err(format!("{} isn't installed on this computer", def.name)) });
+            return;
+        };
+        (self.spawn)(Box::new(move || {
+            if let Err(e) = install::open_file(def, &inst, &file) {
+                shared.emit(Event::Notice { app, result: Err(e) });
+            }
+        }));
+    }
+
+    /// [`Command::Convert`]: runs the app's own command-line tool on a worker; the result arrives
+    /// as [`Event::ConvertFinished`].
+    fn convert(&self, job: u64, app: &str, input: String, to: String) {
+        let finish = move |shared: &Shared, result| shared.emit(Event::ConvertFinished { job, result });
+        let (Some(def), Some(tool)) = (CraftApp::by_id(app), artcraft_launcher_core::convert::Tool::for_app(app)) else {
+            finish(&self.shared, Err("That app can't convert files.".into()));
+            return;
+        };
+        let Some(inst) = self.installed(app) else {
+            finish(&self.shared, Err(format!("{} isn't installed on this computer.", def.name)));
+            return;
+        };
+        let stop = Arc::new(AtomicBool::new(false));
+        self.shared.converts.lock().unwrap_or_else(PoisonError::into_inner).insert(job, stop.clone());
+        let shared = self.shared.clone();
+        (self.spawn)(Box::new(move || {
+            let tools = crate::convert::tools_dir(std::path::Path::new(&inst.location));
+            let result = crate::convert::run(tool, def.name, &tools, std::path::Path::new(&input), &to, &stop)
+                .map(|written| written.to_string_lossy().into_owned());
+            shared.converts.lock().unwrap_or_else(PoisonError::into_inner).remove(&job);
+            finish(&shared, result);
+        }));
     }
 }
 
@@ -3936,6 +3990,21 @@ impl Backend for NativeBackend {
                     Err(e) => shared.emit(Event::Notice { app, result: Err(e) }),
                 });
             }
+            Command::OpenFile { app, path } => self.open_file(app, path),
+            Command::RevealFile { path } => {
+                let shared = self.shared.clone();
+                (self.spawn)(Box::new(move || {
+                    if let Err(e) = crate::process::reveal(std::path::Path::new(&path)) {
+                        shared.emit(Event::Notice { app: String::new(), result: Err(format!("Couldn't show it: {e}")) });
+                    }
+                }));
+            }
+            Command::Convert { job, app, input, to } => self.convert(job, &app, input, to),
+            Command::CancelConvert { job } => {
+                if let Some(stop) = self.shared.converts.lock().unwrap_or_else(PoisonError::into_inner).get(&job) {
+                    stop.store(true, Ordering::Relaxed);
+                }
+            }
             Command::Reveal { app } => {
                 if let Some(inst) = self.installed(&app) {
                     let shared = self.shared.clone();
@@ -4655,6 +4724,7 @@ mod tests {
             feed_ok_at: Mutex::new(None),
             feed_throttle: Mutex::new(FeedThrottle::new()),
             pictures_busy: Mutex::new(std::collections::HashSet::new()),
+            converts: Mutex::new(HashMap::new()),
         }
     }
 

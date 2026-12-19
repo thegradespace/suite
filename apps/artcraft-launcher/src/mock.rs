@@ -23,6 +23,20 @@ struct Fixture {
     settings: Preferences,
     #[serde(rename = "nightlyApps")]
     nightly_apps: Vec<NightlyRow>,
+    /// The Home page's recent files. The preview makes each one, empty, in a folder of its own,
+    /// except those marked missing, so the list shows what it shows for real files.
+    #[serde(rename = "recentFiles", default)]
+    recent_files: Vec<RecentRow>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RecentRow {
+    name: String,
+    app: String,
+    minutes_ago: i64,
+    #[serde(default)]
+    missing: bool,
 }
 
 #[derive(Deserialize)]
@@ -294,6 +308,10 @@ impl Backend for PreviewBackend {
                 self.events.push(Event::Mcp { agents: self.agents.clone() });
             }
             Command::Uninstall { app } => self.events.push(Event::Detected { app, installed: None }),
+            // The design preview has no apps to convert with, and says so rather than pretend.
+            Command::Convert { job, .. } => {
+                self.events.push(Event::ConvertFinished { job, result: Err("The design preview doesn't convert files.".into()) })
+            }
             Command::ListVersions { app } => {
                 self.events.push(Event::Versions { result: Ok(self.releases.get(&app).cloned().into_iter().collect()), app })
             }
@@ -578,6 +596,15 @@ fn run(path: &Path, route: Option<String>, capture: Option<PathBuf>) -> Result<(
             .collect(),
     };
     let scratch = tempfile::tempdir().map_err(|error| error.to_string())?;
+    let documents = scratch.path().join("Documents");
+    std::fs::create_dir_all(&documents).map_err(|error| error.to_string())?;
+    for row in fixture.recent_files.iter().rev() {
+        let path = documents.join(&row.name);
+        if !row.missing {
+            std::fs::write(&path, b"").map_err(|error| error.to_string())?;
+        }
+        settings.remember_file(&path.to_string_lossy(), &row.app, PREVIEW_TIME - row.minutes_ago * 60);
+    }
     let mut options = super::native_options(false, None);
     options.persist_window = false;
     options.persistence_path = Some(scratch.path().join("preview.ron"));

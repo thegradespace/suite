@@ -316,7 +316,9 @@ impl LauncherUi {
     fn settings_category_visible(&self, section: Category) -> bool {
         use Category::*;
         match section {
-            General | Updates | Appearance => true,
+            General | Appearance => true,
+            // Checking for and installing new versions is off in Gradespace Suite ([`crate::Surfaces::installs`]).
+            Updates => self.surfaces.installs,
             Storage | Advanced => self.caps.manage_apps,
             // Gradespace Suite hides these four ([`crate::Surfaces`]).
             Fonts => self.caps.manage_apps && self.surfaces.fonts,

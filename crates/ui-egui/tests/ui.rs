@@ -339,7 +339,7 @@ fn harness_full(
                 } else {
                     artcraft_launcher_ui_egui::theme::ThemeChoice::Light
                 };
-                *state = Some(LauncherUi::new(ui.ctx(), b, s));
+                *state = Some(upstream_apps(ui.ctx(), b, s));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut HeaderHost(bar, discord_url));
@@ -397,7 +397,7 @@ fn folder_harness(picked: Rc<RefCell<Option<String>>>) -> (Harness<'static, Opti
     let harness = test_harness_builder(egui::Theme::Dark).with_size(egui::vec2(1180.0, 900.0)).build_ui_state(
         move |ui, state: &mut Option<LauncherUi>| {
             if let Some(backend) = backend.take() {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), Settings { notify: false, ..Default::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(backend), Settings { notify: false, ..Default::default() }));
             }
             if let Some(launcher) = state {
                 launcher.logic(ui.ctx(), &mut host);
@@ -570,7 +570,7 @@ fn versions_harness(machine: Machine, latest: Option<Release>, answer: Vec<Relea
         move |ui, state: &mut Option<LauncherUi>| {
             if let Some(backend) = backend.take() {
                 let settings = Settings { notify: false, preferred_kinds: preferred.clone(), ..Default::default() };
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), settings));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(backend), settings));
             }
             if let Some(launcher) = state {
                 launcher.logic(ui.ctx(), &mut DummyHost);
@@ -1463,7 +1463,7 @@ fn the_install_folder_fields_default_to_the_hosts_answer() {
     let harness = test_harness_builder(egui::Theme::Dark).with_size(egui::vec2(1180.0, 900.0)).build_ui_state(
         move |ui, state: &mut Option<LauncherUi>| {
             if let Some(backend) = backend.take() {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(backend), Settings { notify: false, ..Default::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(backend), Settings { notify: false, ..Default::default() }));
             }
             if let Some(launcher) = state {
                 launcher.logic(ui.ctx(), &mut host);
@@ -1549,7 +1549,7 @@ fn windows_package_harness(
         move |ui, state: &mut Option<LauncherUi>| {
             if let Some(backend) = backend.take() {
                 let settings = Settings { notify: false, preferred_kinds: preferred.clone(), ..Default::default() };
-                *state = Some(LauncherUi::new(ui.ctx(), backend, settings));
+                *state = Some(upstream_apps(ui.ctx(), backend, settings));
             }
             if let Some(launcher) = state {
                 launcher.logic(ui.ctx(), &mut host);
@@ -2255,7 +2255,7 @@ fn a_job_finished_while_hidden_shows_one_fresh_toast_on_the_next_frame() {
     );
     // The tray path: `logic` runs without any UI pass, with the input time of the last shown frame.
     let windowless = egui::Context::default();
-    let mut launcher = LauncherUi::new(&windowless, Box::new(backend), Settings { notify: false, language: "en".into(), ..Settings::default() });
+    let mut launcher = upstream_apps(&windowless, Box::new(backend), Settings { notify: false, language: "en".into(), ..Settings::default() });
     launcher.logic(&windowless, &mut NoHost);
     *h.state_mut() = Some(launcher);
     // The visible window's clock is far ahead of the logic-only tick's stale input time. The toast
@@ -2317,7 +2317,7 @@ fn keeps_working_with_no_window_then_draws_in_a_new_one() {
         clock: Rc::new(Cell::new(NOW)),
     };
     let windowless = egui::Context::default();
-    let mut ui = LauncherUi::new(&windowless, Box::new(backend), Settings { notify: false, ..Settings::default() });
+    let mut ui = upstream_apps(&windowless, Box::new(backend), Settings { notify: false, ..Settings::default() });
     // No window: the backend's news is still taken in.
     ui.logic(&windowless, &mut NoHost);
     assert!(sent.borrow().contains(&Command::CheckForUpdates { force: false }));
@@ -3544,7 +3544,7 @@ fn looks_again_at_installed_apps_every_few_minutes_not_every_frame() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -3620,7 +3620,7 @@ fn the_launcher_updates_itself_and_quits_to_restart() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut host);
@@ -3722,7 +3722,7 @@ fn feed_announcements_and_alerts_show_until_dismissed() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -3794,7 +3794,7 @@ fn automatic_updates_queue_installs_for_outdated_apps_and_launcher() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { auto_update: true, notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { auto_update: true, notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -3830,7 +3830,7 @@ fn automatic_updates_skip_a_release_without_a_download_here() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { auto_update: true, notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { auto_update: true, notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -3903,7 +3903,7 @@ fn a_freebsd_system_binary_is_not_offered_an_update_it_would_refuse() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { auto_update: true, notify: true, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { auto_update: true, notify: true, ..Settings::default() }));
             }
             let mut host = Notices(host_notices.clone());
             if let Some(l) = state.as_mut() {
@@ -3950,7 +3950,7 @@ fn automatic_updates_are_disabled_by_default() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { auto_update: false, notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { auto_update: false, notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -3986,7 +3986,7 @@ fn the_footer_names_the_services_behind_what_is_on_screen() {
                 if state.is_none()
                     && let Some(b) = backend.take()
                 {
-                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                    *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
                 }
                 if let Some(l) = state.as_mut() {
                     l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -4046,7 +4046,7 @@ fn custom_title_bar_has_window_buttons() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut FramelessHost);
@@ -4276,7 +4276,7 @@ fn a_press_on_the_window_edge_only_resizes() {
             if state.is_none()
                 && let Some(b) = backend.take()
             {
-                *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
             }
             if let Some(l) = state.as_mut() {
                 l.logic(&ui.ctx().clone(), &mut FramelessHost);
@@ -5261,7 +5261,7 @@ fn the_rate_limit_notice_never_runs_under_the_footer_links() {
                 if state.is_none()
                     && let Some(b) = backend.take()
                 {
-                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                    *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
                 }
                 if let Some(l) = state.as_mut() {
                     l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -5357,7 +5357,7 @@ fn saved_filters_are_migrated_on_ui_construction() {
             downloads: Default::default(),
             clock: Rc::new(Cell::new(NOW)),
         };
-        let ui = LauncherUi::new(&egui::Context::default(), Box::new(backend), settings);
+        let ui = upstream_apps(&egui::Context::default(), Box::new(backend), settings);
         assert_eq!(ui.settings.filter, expected, "{saved}");
         assert_eq!(ui.settings.last_check, Some(NOW));
     }
@@ -5504,7 +5504,7 @@ fn short_window(reduce: Rc<Cell<bool>>) -> Harness<'static, Option<LauncherUi>> 
                     && let Some(b) = backend.take()
                 {
                     let settings = Settings { view: ViewMode::Grid, notify: false, ..Settings::default() };
-                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), settings));
+                    *state = Some(upstream_apps(ui.ctx(), Box::new(b), settings));
                 }
                 if let Some(l) = state.as_mut() {
                     l.logic(&ui.ctx().clone(), &mut host);
@@ -5750,7 +5750,7 @@ fn download_size_preview_uses_the_managed_plan_or_manual_platform_formats() {
                 if state.is_none()
                     && let Some(b) = backend.take()
                 {
-                    *state = Some(LauncherUi::new(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
+                    *state = Some(upstream_apps(ui.ctx(), Box::new(b), Settings { notify: false, ..Settings::default() }));
                 }
                 if let Some(l) = state.as_mut() {
                     l.logic(&ui.ctx().clone(), &mut NoHost);
@@ -8904,7 +8904,8 @@ fn gradespace_hides_fonts_extensions_agents_ai_connections_and_nightly() {
     h.run_steps(4);
     {
         let launcher = h.state_mut().as_mut().unwrap();
-        assert_eq!(launcher.surfaces(), artcraft_launcher_ui_egui::Surfaces::GRADESPACE);
+        // The harness shows upstream's Apps page; this test is about the product's own surfaces.
+        launcher.set_surfaces(artcraft_launcher_ui_egui::Surfaces::GRADESPACE);
         launcher.set_feature_flags(FeatureFlags { extensions: true, ai_connections: true, themecraft_sync: true });
         launcher.settings.nightly_enabled = true;
     }
@@ -8963,4 +8964,302 @@ fn gradespace_hides_fonts_extensions_agents_ai_connections_and_nightly() {
     h.run_steps(4);
     assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "the Nightly consent opened");
     assert!(h.query_by_label("Nightly").is_none(), "the Nightly channel was reached");
+}
+
+/// Upstream's Apps page, which these tests cover ([`Surfaces::UPSTREAM_APPS`]): Gradespace Suite
+/// opens on its Home page and offers no installs.
+fn upstream_apps(
+    ctx: &egui::Context,
+    backend: Box<dyn artcraft_launcher_core::protocol::Backend>,
+    settings: artcraft_launcher_ui_egui::Settings,
+) -> LauncherUi {
+    let mut ui = LauncherUi::new(ctx, backend, settings);
+    ui.set_surfaces(artcraft_launcher_ui_egui::Surfaces::UPSTREAM_APPS);
+    ui
+}
+
+// ---- Gradespace Suite: the Home page, recent files and drop to convert ------------------------
+
+/// The Home page's apps in this test build's (upstream) app list: Write, Sheets, Slides and PDF.
+const HOME_APPS: [&str; 4] = ["wordcraft", "gridcraft", "deckcraft", "pdfcraft"];
+
+/// A backend for the Gradespace tests: events can be added while the harness runs.
+struct GsFake {
+    events: Rc<RefCell<Vec<Event>>>,
+    sent: Rc<RefCell<Vec<Command>>>,
+}
+impl Backend for GsFake {
+    fn send(&mut self, command: Command) {
+        self.sent.borrow_mut().push(command);
+    }
+    fn poll(&mut self) -> Vec<Event> {
+        std::mem::take(&mut self.events.borrow_mut())
+    }
+    fn capabilities(&self) -> Capabilities {
+        Capabilities { manage_apps: true, reveal_label: "Show in Finder", self_update: false, desktop_shortcuts: false }
+    }
+    fn platform(&self) -> Option<Platform> {
+        Some(Platform { os: Os::MacOs, arch: Arch::Arm64 })
+    }
+    fn now(&self) -> i64 {
+        NOW
+    }
+}
+
+/// A host whose file chooser answers with `pick`.
+struct GsHost(Rc<RefCell<Option<String>>>);
+impl Host for GsHost {
+    fn pick_file(&mut self, _title: &str, _types: &[&str]) -> Option<String> {
+        self.0.borrow_mut().take()
+    }
+}
+
+/// A file dropped on the window.
+#[derive(Debug)]
+struct Dropped(std::path::PathBuf);
+impl egui::DroppedFile for Dropped {
+    fn path(&self) -> &std::path::Path {
+        &self.0
+    }
+    fn bytes(&self) -> Result<Vec<u8>, String> {
+        std::fs::read(&self.0).map_err(|e| e.to_string())
+    }
+}
+
+struct Gs {
+    h: Harness<'static, Option<LauncherUi>>,
+    events: Rc<RefCell<Vec<Event>>>,
+    sent: Rc<RefCell<Vec<Command>>>,
+    pick: Rc<RefCell<Option<String>>>,
+}
+
+impl Gs {
+    fn launcher(&mut self) -> &mut LauncherUi {
+        self.h.state_mut().as_mut().expect("the launcher is built on the first frame")
+    }
+    fn drop_file(&mut self, path: &std::path::Path) {
+        self.h.input_mut().dropped_files.push(std::sync::Arc::new(Dropped(path.to_path_buf())));
+        self.h.run_steps(3);
+    }
+    fn converts(&self) -> Vec<(u64, String, String, String)> {
+        self.sent
+            .borrow()
+            .iter()
+            .filter_map(|c| match c {
+                Command::Convert { job, app, input, to } => Some((*job, app.clone(), input.clone(), to.clone())),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+/// Gradespace Suite as it ships ([`Surfaces::GRADESPACE`]), with Write and PDF installed and
+/// Sheets and Slides not, and a release known for each (which it must not offer).
+fn gradespace(settings: Settings) -> Gs {
+    artcraft_launcher_ui_egui::i18n::set_test_lang(artcraft_launcher_ui_egui::i18n::Lang::EN);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    for (id, installed) in [("wordcraft", true), ("gridcraft", false), ("deckcraft", false), ("pdfcraft", true)] {
+        events.borrow_mut().push(Event::Latest {
+            app: id.into(),
+            latest: LatestRelease::Found(release(id, "9.9.9", NOW - 600)),
+            from: Origin::GitHub,
+        });
+        let app = artcraft_launcher_core::CraftApp::by_id(id).unwrap();
+        let copy = installed.then(|| Installed {
+            version: version::parse("0.3.0"),
+            source: InstallSource::MacApp,
+            location: format!("/Applications/{}.app", app.name),
+            package: None,
+            externally_managed: false,
+            origin: None,
+            installation: None,
+        });
+        events.borrow_mut().push(Event::Detected { app: id.into(), installed: copy });
+    }
+    events.borrow_mut().push(Event::Progress { app: "deckcraft".into(), phase: JobPhase::Downloading { done: 1 << 20, total: 9 << 20 } });
+    events.borrow_mut().push(Event::CheckFinished { at: NOW - 180, source: Source::GitHubApi, rate_limited_until: None });
+    let sent = Rc::new(RefCell::new(Vec::new()));
+    let pick = Rc::new(RefCell::new(None));
+    let mut backend: Option<Box<dyn Backend>> = Some(Box::new(GsFake { events: events.clone(), sent: sent.clone() }));
+    let host_pick = pick.clone();
+    let h = test_harness_builder(egui::Theme::Light).with_size(egui::vec2(1440.0, 1000.0)).build_ui_state(
+        move |ui, state: &mut Option<LauncherUi>| {
+            if state.is_none()
+                && let Some(b) = backend.take()
+            {
+                let mut launcher = LauncherUi::new(ui.ctx(), b, Settings { notify: false, ..settings.clone() });
+                launcher.set_home_apps(HOME_APPS);
+                *state = Some(launcher);
+            }
+            if let Some(l) = state.as_mut() {
+                let mut host = GsHost(host_pick.clone());
+                l.logic(&ui.ctx().clone(), &mut host);
+                l.ui(ui, &mut host);
+            }
+        },
+        None,
+    );
+    let mut gs = Gs { h, events, sent, pick };
+    gs.h.run_steps(4);
+    gs
+}
+
+#[test]
+fn gradespace_opens_on_home_and_its_new_buttons_open_only_installed_apps() {
+    let mut gs = gradespace(Settings::default());
+    assert_eq!(gs.launcher().surfaces(), artcraft_launcher_ui_egui::Surfaces::GRADESPACE);
+    assert_eq!(gs.launcher().page(), artcraft_launcher_ui_egui::Page::Home);
+    gs.h.get_by_label_contains("New document").click();
+    gs.h.run_steps(2);
+    assert!(gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { app, .. } if app == "wordcraft")), "{:?}", gs.sent.borrow());
+    // Sheets isn't installed: the card says so and is no button.
+    let sheets = gs.h.get_by_label_contains("New spreadsheet");
+    assert!(sheets.accesskit_node().label().unwrap_or_default().contains("isn't installed on this computer"));
+    assert!(sheets.accesskit_node().is_disabled());
+    sheets.click();
+    gs.h.run_steps(2);
+    assert!(!gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { app, .. } if app == "gridcraft")));
+}
+
+#[test]
+fn open_a_pdf_opens_the_chosen_file_in_pdf_and_lists_it() {
+    let mut gs = gradespace(Settings::default());
+    *gs.pick.borrow_mut() = Some("/Users/someone/Documents/Scan.pdf".into());
+    gs.h.get_by_label_contains("Open a PDF").click();
+    gs.h.run_steps(2);
+    assert!(gs.sent.borrow().contains(&Command::OpenFile { app: Some("pdfcraft".into()), path: "/Users/someone/Documents/Scan.pdf".into() }));
+    let recent = &gs.launcher().settings.recent_files;
+    assert_eq!(recent.first().map(|f| (f.path.as_str(), f.app.as_str())), Some(("/Users/someone/Documents/Scan.pdf", "pdfcraft")));
+    // Cancelling the chooser opens nothing.
+    let before = gs.sent.borrow().len();
+    gs.h.get_by_label_contains("Open a PDF").click();
+    gs.h.run_steps(2);
+    assert!(!gs.sent.borrow()[before..].iter().any(|c| matches!(c, Command::OpenFile { .. })));
+}
+
+#[test]
+fn recent_files_open_in_their_app_and_missing_ones_say_so_and_can_be_removed() {
+    let dir = std::env::temp_dir().join(format!("gs-recent-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let here = dir.join("Trip letter.docx");
+    std::fs::write(&here, b"x").unwrap();
+    let gone = dir.join("Old budget.xlsx");
+    let mut settings = Settings::default();
+    settings.remember_file(&gone.to_string_lossy(), "gridcraft", NOW - 7200);
+    settings.remember_file(&here.to_string_lossy(), "wordcraft", NOW - 600);
+    let mut gs = gradespace(settings);
+    let row = gs.h.get_by_label_contains("Trip letter.docx, opened");
+    assert!(!row.accesskit_node().is_disabled());
+    row.click();
+    gs.h.run_steps(2);
+    assert!(gs.sent.borrow().contains(&Command::OpenFile { app: Some("wordcraft".into()), path: here.to_string_lossy().into_owned() }));
+    let missing = gs.h.get_by_label_contains("Old budget.xlsx, missing");
+    assert!(missing.accesskit_node().is_disabled(), "a missing file can't be opened");
+    gs.h.get_by_label("Missing");
+    gs.h.get_by_label("Remove").click();
+    gs.h.run_steps(2);
+    assert!(gs.h.query_by_label_contains("Old budget.xlsx").is_none());
+    assert_eq!(gs.launcher().settings.recent_files.len(), 1);
+    gs.h.get_by_label("Clear list").click();
+    gs.h.run_steps(2);
+    assert!(gs.launcher().settings.recent_files.is_empty());
+    gs.h.get_by_label_contains("will be listed here");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_dropped_document_offers_what_write_makes_and_reports_the_saved_file() {
+    let mut gs = gradespace(Settings::default());
+    gs.drop_file(std::path::Path::new("/docs/Trip letter.docx"));
+    assert_eq!(gs.launcher().convert_panel_state().map(|(_, step)| step).as_deref(), Some("choose"));
+    for offered in ["PDF (.pdf)", "Markdown (.md)", "Picture (.png)"] {
+        gs.h.get_by_label(offered);
+    }
+    assert!(gs.h.query_by_label("Document (.docx)").is_none(), "not the type it already is");
+    assert!(gs.h.query_by_label("Spreadsheet (.xlsx)").is_none(), "Write doesn't make spreadsheets");
+    gs.h.get_by_label("PDF (.pdf)").click();
+    gs.h.run_steps(2);
+    let converts = gs.converts();
+    assert_eq!(converts.len(), 1, "one click, one conversion");
+    let (job, app, input, to) = converts[0].clone();
+    assert_eq!((app.as_str(), input.as_str(), to.as_str()), ("wordcraft", "/docs/Trip letter.docx", "pdf"));
+    assert!(gs.launcher().convert_panel_state().unwrap().1.starts_with("running"));
+    // The panel gets shorter and centres again: let it settle before clicking.
+    gs.h.run_steps(3);
+    gs.h.get_by_label("Cancel").click();
+    gs.h.run_steps(2);
+    assert!(gs.sent.borrow().contains(&Command::CancelConvert { job }));
+    gs.events.borrow_mut().push(Event::ConvertFinished { job, result: Ok("/docs/Trip letter (2).pdf".into()) });
+    gs.h.run_steps(3);
+    gs.h.get_by_label("Saved Trip letter (2).pdf");
+    let recent = gs.launcher().settings.recent_files.first().cloned().unwrap();
+    assert_eq!((recent.path.as_str(), recent.app.as_str()), ("/docs/Trip letter (2).pdf", "pdfcraft"), "the new file goes on the list, as a PDF");
+    gs.h.get_by_label("Show in Finder").click();
+    gs.h.run_steps(2);
+    assert!(gs.sent.borrow().contains(&Command::RevealFile { path: "/docs/Trip letter (2).pdf".into() }));
+    gs.h.get_by_label("Open").click();
+    gs.h.run_steps(2);
+    assert!(gs.sent.borrow().contains(&Command::OpenFile { app: Some("pdfcraft".into()), path: "/docs/Trip letter (2).pdf".into() }));
+    assert!(gs.launcher().convert_panel_state().is_none(), "Open closes the panel");
+}
+
+#[test]
+fn a_failed_conversion_shows_the_tools_last_line_and_a_cancelled_one_goes_back() {
+    let mut gs = gradespace(Settings::default());
+    gs.drop_file(std::path::Path::new("/docs/scan.pdf"));
+    gs.h.get_by_label("Document (.docx)");
+    assert!(gs.h.query_by_label("PDF (.pdf)").is_none());
+    gs.h.get_by_label("Markdown (.md)").click();
+    gs.h.run_steps(2);
+    let job = gs.converts()[0].0;
+    gs.events.borrow_mut().push(Event::ConvertFinished { job, result: Err(CANCELLED.into()) });
+    gs.h.run_steps(3);
+    assert_eq!(gs.launcher().convert_panel_state().unwrap().1, "choose");
+    gs.h.get_by_label("Markdown (.md)").click();
+    gs.h.run_steps(2);
+    let job = gs.converts()[1].0;
+    let why = "PDFCraft couldn't convert scan.pdf: error: page 3 is damaged";
+    gs.events.borrow_mut().push(Event::ConvertFinished { job, result: Err(why.into()) });
+    gs.h.run_steps(3);
+    gs.h.get_by_label("The .md copy wasn't made.");
+    gs.h.get_by_label(why);
+    assert!(gs.launcher().settings.recent_files.is_empty(), "nothing was made, so nothing is listed");
+}
+
+#[test]
+fn a_file_whose_app_is_missing_or_unknown_offers_no_conversion() {
+    let mut gs = gradespace(Settings::default());
+    gs.drop_file(std::path::Path::new("/docs/budget.xlsx"));
+    gs.h.get_by_label_contains("isn't installed on this computer. It's needed to open or convert this file.");
+    gs.h.get_by_label("Ask Gradespace for the installer.");
+    assert!(gs.h.query_by_label("PDF (.pdf)").is_none());
+    gs.h.get_by_label("Close").click();
+    gs.h.run_steps(2);
+    assert!(gs.launcher().convert_panel_state().is_none());
+    gs.drop_file(std::path::Path::new("/music/song.mp3"));
+    gs.h.get_by_label_contains("None of the Gradespace apps opens .mp3 files");
+    assert!(gs.converts().is_empty());
+}
+
+#[test]
+fn gradespace_offers_no_install_update_or_download_and_says_it_works_offline() {
+    let mut gs = gradespace(Settings::default());
+    gs.launcher().set_page(artcraft_launcher_ui_egui::Page::Apps);
+    gs.h.run_steps(3);
+    // Releases were reported and Slides was downloading: none of it is offered.
+    for label in ["Install", "Update all", "Check for updates", "Community"] {
+        assert!(gs.h.query_by_label(label).is_none(), "{label} is shown");
+    }
+    assert!(gs.h.query_all_by_label_contains("Update to").next().is_none());
+    assert!(gs.h.query_all_by_label_contains("Downloading").next().is_none());
+    // The test build lists the whole upstream catalog: every app but Write and PDF isn't installed.
+    assert!(gs.h.query_all_by_label("Not installed").count() >= 2, "Sheets and Slides");
+    assert!(gs.h.query_all_by_label("Ask Gradespace for the installer").next().is_some());
+    gs.h.get_by_label("Works offline");
+    gs.h.get_by_label("Settings").click();
+    gs.h.run_steps(3);
+    assert!(gs.h.query_by_label("Updates").is_none());
+    gs.h.get_by_label("Advanced").click();
+    gs.h.run_steps(3);
+    assert!(gs.h.query_by_label("Proxy").is_none());
 }

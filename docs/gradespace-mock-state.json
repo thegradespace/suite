@@ -140,5 +140,38 @@
       "nightlyMcpAllowed": false,
       "proxy": "System"
     }
-  }
+  },
+  "recentFiles": [
+    {
+      "name": "Trip letter to parents.docx",
+      "app": "write",
+      "minutesAgo": 12
+    },
+    {
+      "name": "Year 9 trip budget.xlsx",
+      "app": "sheets",
+      "minutesAgo": 55
+    },
+    {
+      "name": "Tender response draft.docx",
+      "app": "write",
+      "minutesAgo": 130
+    },
+    {
+      "name": "Parents' evening.pptx",
+      "app": "slides",
+      "minutesAgo": 1500
+    },
+    {
+      "name": "Risk assessment (signed).pdf",
+      "app": "pdf",
+      "minutesAgo": 1620
+    },
+    {
+      "name": "Bank statement Nov.pdf",
+      "app": "pdf",
+      "minutesAgo": 4400,
+      "missing": true
+    }
+  ]
 }

@@ -593,7 +593,7 @@ mod tests {
                     let launcher = state.get_or_insert_with(|| {
                         let mut settings = crate::settings::Settings { language: "en".into(), notify: false, ..Default::default() };
                         settings.versions.insert(id.into(), saved.clone());
-                        let mut launcher = LauncherUi::new(ui.ctx(), Box::new(recorder.clone()), settings);
+                        let mut launcher = LauncherUi::new_upstream_apps(ui.ctx(), Box::new(recorder.clone()), settings);
                         let app = CraftApp::by_id(id).unwrap();
                         launcher
                             .version_lists

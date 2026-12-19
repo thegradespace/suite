@@ -191,6 +191,22 @@ pub struct Settings {
     pub launch_flags: BTreeMap<String, String>,
     /// The Fonts page's sample text and size.
     pub fonts: FontSettings,
+    /// Files the Suite opened or made, newest first, at most [`RECENT_FILES_MAX`] (the Home page).
+    pub recent_files: Vec<RecentFile>,
+}
+
+/// How many files the Home page's recent list keeps.
+pub const RECENT_FILES_MAX: usize = 20;
+
+/// A file the Suite opened in one of its apps, or made by converting another.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RecentFile {
+    /// Its full path.
+    pub path: String,
+    /// The catalog id of the app that opens it.
+    pub app: String,
+    /// When, in Unix seconds.
+    pub at: i64,
 }
 
 /// What the Fonts page keeps between runs.
@@ -362,6 +378,16 @@ pub fn default_preferred_kinds() -> Vec<PackageKind> {
     }
 }
 
+impl Settings {
+    /// Puts `path` at the top of the recent files, opened by `app` at `at`: once only, and no more
+    /// than [`RECENT_FILES_MAX`].
+    pub fn remember_file(&mut self, path: &str, app: &str, at: i64) {
+        self.recent_files.retain(|file| file.path != path);
+        self.recent_files.insert(0, RecentFile { path: path.to_owned(), app: app.to_owned(), at });
+        self.recent_files.truncate(RECENT_FILES_MAX);
+    }
+}
+
 impl Default for Settings {
     /// The settings a new install starts with.
     fn default() -> Self {
@@ -406,6 +432,7 @@ impl Default for Settings {
             card_order_unlocked: false,
             launch_flags: BTreeMap::new(),
             fonts: FontSettings::default(),
+            recent_files: Vec::new(),
         }
     }
 }
@@ -529,5 +556,19 @@ mod tests {
                 assert_eq!(loaded, once);
             }
         }
+    }
+
+    #[test]
+    fn recent_files_keep_the_newest_once_and_no_more_than_the_limit() {
+        let mut s = Settings::default();
+        for n in 0..25 {
+            s.remember_file(&format!("/d/{n}.docx"), "write", n);
+        }
+        assert_eq!(s.recent_files.len(), RECENT_FILES_MAX);
+        assert_eq!(s.recent_files[0].path, "/d/24.docx");
+        s.remember_file("/d/10.docx", "write", 99);
+        assert_eq!(s.recent_files[0].at, 99, "opening a listed file again moves it to the top");
+        assert_eq!(s.recent_files.iter().filter(|f| f.path == "/d/10.docx").count(), 1);
+        assert_eq!(s.recent_files.len(), RECENT_FILES_MAX);
     }
 }

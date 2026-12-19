@@ -35,7 +35,8 @@ impl ThemeChoice {
     }
 }
 
-/// Colour tokens for one appearance: the launcher design system palette.
+/// Colour tokens for one appearance: the Gradespace palette (`design/suite-home`, as in Gradespace
+/// Write's theme), mapped onto the launcher's design-system tokens.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Tokens {
     pub dark: bool,
@@ -65,9 +66,9 @@ pub struct Tokens {
     pub context_surface: Color32,
     pub action_menu: Color32,
     pub consent_action: Color32,
-    /// The brand blue, for surfaces.
+    /// Gradespace blue, for surfaces.
     pub accent: Color32,
-    /// The brand blue, for text and icons.
+    /// Gradespace blue, for text and icons.
     pub accent_ink: Color32,
     /// Primary buttons and hover inversion.
     pub invert_bg: Color32,
@@ -127,57 +128,57 @@ impl Tokens {
     const fn for_appearance(dark: bool) -> Self {
         Self {
             dark,
-            bg: appearance_color(dark, 0x0d0e11, 0xf5f6f8),
-            sunken: appearance_color(dark, 0x161920, 0xf7f8fa),
-            ink: appearance_color(dark, 0xf2f3f5, 0x1a1d24),
-            ink_strong: appearance_color(dark, 0xf2f3f5, 0x1a1d24),
-            muted: appearance_color(dark, 0xa0a3ac, 0x5b5f69),
-            faint: appearance_color(dark, 0x6e7380, 0x7b818e),
-            line: appearance_color(dark, 0x2b3039, 0xd3d8e2),
-            line_strong: appearance_color(dark, 0x404957, 0xc9d0dd),
-            table_divider: appearance_color(dark, 0x222630, 0xe7ebf1),
-            table_header: appearance_color(dark, 0x181b22, 0xf7f8fa),
-            table_action: appearance_color(dark, 0x181b22, 0xffffff),
-            table_action_border: appearance_color(dark, 0x333947, 0xcfd5e0),
-            table_update: appearance_color(dark, 0x1c2130, 0xf2f5fc),
-            table_update_border: appearance_color(dark, 0x3f4c6e, 0xb8c6e8),
-            table_outline: appearance_color(dark, 0x2b3039, 0xd6dbe4),
-            context_surface: appearance_color(dark, 0x111318, 0xfafbfc),
-            action_menu: appearance_color(dark, 0x1c1e24, 0xffffff),
-            // A slightly deeper blue keeps the consent action’s white label at AA contrast.
-            consent_action: appearance_color(dark, 0x4f5eff, 0x3b55e6),
-            accent: appearance_color(dark, 0x5468ff, 0x3b55e6),
-            accent_ink: appearance_color(dark, 0x8ea2ff, 0x2a44b8),
-            invert_bg: appearance_color(dark, 0xffffff, 0x101014),
-            invert_fg: appearance_color(dark, 0x0b0b0c, 0xf2f1ee),
-            surface: appearance_color(dark, 0x14161b, 0xffffff),
-            top_bar: appearance_color(dark, 0x111216, 0xffffff),
-            control: appearance_color(dark, 0x1b1f27, 0xf7f8fa),
-            popover: appearance_color(dark, 0x151820, 0xffffff),
-            hover: appearance_color(dark, 0x222733, 0xeef1f6),
-            hover_border: appearance_color(dark, 0x525d70, 0xaeb7c8),
-            pressed: appearance_color(dark, 0x161922, 0xe4e8f0),
-            focus: appearance_color(dark, 0x8ea2ff, 0x3b55e6),
-            selected: appearance_color(dark, 0x1e222d, 0xffffff),
-            segment_selected: appearance_color(dark, 0x1e222d, 0xffffff),
-            border_top_bar_edge: appearance_color(dark, 0x292e37, 0xe1e5ec),
-            border_nav: appearance_color(dark, 0x303641, 0xd4d9e2),
-            border_popover: appearance_color(dark, 0x363e4d, 0xc2cad8),
-            table_row_hover: appearance_color(dark, 0x181b22, 0xf8f9fb),
-            menu_item_hover: appearance_color(dark, 0x1f2430, 0xf0f3f8),
-            surface_button_hover: appearance_color(dark, 0x1b1f27, 0xf5f7fa),
-            toggle_track_on: appearance_color(dark, 0x5468ff, 0x3b55e6),
-            toggle_track_off: appearance_color(dark, 0x2b3039, 0xcfd5e0),
-            toggle_knob: appearance_color(dark, 0xf2f3f5, 0xffffff),
-            card_hover_border: appearance_color(dark, 0x3a4252, 0xb8c1d1),
-            transfer_active: appearance_color(dark, 0x8ea2ff, 0x4c5fe6),
-            transfer_paused: appearance_color(dark, 0x818894, 0x818894),
-            transfer_interrupted: appearance_color(dark, 0xf58f99, 0xb42335),
-            danger_hover: appearance_color(dark, 0x2a181c, 0xfdf2f3),
-            danger_border: appearance_color(dark, 0x6b2e37, 0xe5b4bc),
-            good: appearance_color(dark, 0x3fd6b8, 0x0a7563),
-            warn: appearance_color(dark, 0xffbe4f, 0x9a6100),
-            bad: appearance_color(dark, 0xf58f99, 0xb42335),
+            bg: appearance_color(dark, 0x0f1120, 0xf6f7fb),
+            sunken: appearance_color(dark, 0x1e2236, 0xeef0f7),
+            ink: appearance_color(dark, 0xeef0fa, 0x14162b),
+            ink_strong: appearance_color(dark, 0xeef0fa, 0x14162b),
+            muted: appearance_color(dark, 0xb4b9cf, 0x4a4f66),
+            faint: appearance_color(dark, 0x8e94ae, 0x636983),
+            line: appearance_color(dark, 0x2b2f47, 0xdfe2ec),
+            line_strong: appearance_color(dark, 0x3b4060, 0xc9cddb),
+            table_divider: appearance_color(dark, 0x242840, 0xe9ebf2),
+            table_header: appearance_color(dark, 0x151829, 0xf3f4f8),
+            table_action: appearance_color(dark, 0x171a2b, 0xffffff),
+            table_action_border: appearance_color(dark, 0x363b57, 0xd5d9e5),
+            table_update: appearance_color(dark, 0x24224a, 0xecebfd),
+            table_update_border: appearance_color(dark, 0x4b4690, 0xbdb9f5),
+            table_outline: appearance_color(dark, 0x2b2f47, 0xdfe2ec),
+            context_surface: appearance_color(dark, 0x13152a, 0xf9fafc),
+            action_menu: appearance_color(dark, 0x1a1d30, 0xffffff),
+            // Gradespace blue; in dark mode a deeper one keeps the consent action's white label at AA contrast.
+            consent_action: appearance_color(dark, 0x5b52f0, 0x241ad0),
+            accent: appearance_color(dark, 0x9d97ff, 0x241ad0),
+            accent_ink: appearance_color(dark, 0xa9a4ff, 0x241ad0),
+            invert_bg: appearance_color(dark, 0xeef0fa, 0x14162b),
+            invert_fg: appearance_color(dark, 0x0f1120, 0xffffff),
+            surface: appearance_color(dark, 0x171a2b, 0xffffff),
+            top_bar: appearance_color(dark, 0x0f1120, 0xf3f4f8),
+            control: appearance_color(dark, 0x1e2236, 0xeef0f7),
+            popover: appearance_color(dark, 0x1a1d30, 0xffffff),
+            hover: appearance_color(dark, 0x252a42, 0xe9ebf3),
+            hover_border: appearance_color(dark, 0x4f5578, 0xaeb3c8),
+            pressed: appearance_color(dark, 0x1a1e32, 0xe1e4ee),
+            focus: appearance_color(dark, 0x9d97ff, 0x241ad0),
+            selected: appearance_color(dark, 0x242840, 0xffffff),
+            segment_selected: appearance_color(dark, 0x2b2f47, 0xffffff),
+            border_top_bar_edge: appearance_color(dark, 0x2b2f47, 0xdfe2ec),
+            border_nav: appearance_color(dark, 0x2b2f47, 0xdfe2ec),
+            border_popover: appearance_color(dark, 0x3b4060, 0xcdd1de),
+            table_row_hover: appearance_color(dark, 0x1a1d30, 0xf6f7fb),
+            menu_item_hover: appearance_color(dark, 0x26244a, 0xecebfd),
+            surface_button_hover: appearance_color(dark, 0x1e2236, 0xf1f2f7),
+            toggle_track_on: appearance_color(dark, 0x5b52f0, 0x241ad0),
+            toggle_track_off: appearance_color(dark, 0x2b2f47, 0xd5d9e5),
+            toggle_knob: appearance_color(dark, 0xeef0fa, 0xffffff),
+            card_hover_border: appearance_color(dark, 0x4b5070, 0xb9bed0),
+            transfer_active: appearance_color(dark, 0xa9a4ff, 0x241ad0),
+            transfer_paused: appearance_color(dark, 0x8e94ae, 0x7a8099),
+            transfer_interrupted: appearance_color(dark, 0xf08a7a, 0xb42d1b),
+            danger_hover: appearance_color(dark, 0x3a1f1e, 0xfbe9e6),
+            danger_border: appearance_color(dark, 0x7a3a35, 0xe8b4ac),
+            good: appearance_color(dark, 0x5fd39a, 0x17804a),
+            warn: appearance_color(dark, 0xf5b94a, 0x9a5b00),
+            bad: appearance_color(dark, 0xf08a7a, 0xb42d1b),
         }
     }
 
@@ -639,7 +640,7 @@ mod tests {
         use egui::{FontFamily, FontId};
         const DYNAMIC_TEXT: &str = concat!(
             "What's Changed: Faster exports 🚀 and fewer bugs 🐛 — New templates 🎨, ",
-            "warnings ⚠ and a celebration 🎉 — ArtCraft news: ✨ ✅ ❌ 💡 🔒"
+            "warnings ⚠ and a celebration 🎉 — Gradespace news: 📌 ✅ ❌ 💡 🔒"
         );
         let fonts = font_definitions(None);
         assert_eq!(

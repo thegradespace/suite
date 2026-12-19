@@ -1,18 +1,13 @@
 # Logo parts
 
-White copies of the ArtCraft logo's parts, for the header logo styles in Settings > Appearance
-(`crates/ui-egui/src/brand.rs`). The launcher tints them with theme colours, so they are white.
+White parts of the Gradespace Suite logo, for the header (`crates/ui-egui/src/brand.rs`). The
+launcher tints them with theme colours, so they are white. `scripts/gs-logo.py` writes them.
 
-| File | Made from | Change |
-|---|---|---|
-| `a.svg` | `docs/brand/artcraft-mark.svg` | Fill changed to white |
-| `wordmark-a.svg` | `docs/brand/artcraft-logo-white.svg` | Fill changed to white; the letters' path removed |
-| `wordmark-letters.svg` | `docs/brand/artcraft-logo-white.svg` | Fill changed to white; the "A" path removed |
+| File | What |
+|---|---|
+| `a.svg` | The Gradespace mark (ring and bar) alone, in a square view box. The name is upstream's. |
+| `wordmark-a.svg` | The mark, in the wordmark's view box |
+| `wordmark-letters.svg` | "Gradespace Suite" in Figtree Bold (`assets/fonts`, OFL), as outlines, in the wordmark's view box |
 
-The path data and view boxes are the supplied files' own, unchanged. `wordmark-a.svg` and
-`wordmark-letters.svg` keep the wordmark's view box, so drawn in one rectangle they make the
-wordmark again.
-
-These are ArtCraft trademarks, not MIT or Apache-2.0: `docs/brand/LICENSE-brand.txt`. That licence
-does not let anyone but the ArtCraft Team recolour the marks or take parts from them, so these
-files need the ArtCraft Team's approval to ship.
+Drawn in one rectangle, the two wordmark files make the wordmark. Its width over height is
+`icons::LOGO_ASPECT`.

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Gradespace Suite: the Gradespace ring on Gradespace blue, with the four apps inside it. -->
+  <defs>
+    <linearGradient id="n" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2D22E0"/>
+      <stop offset="1" stop-color="#140E7A"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#n)"/>
+  <path d="M374.6 156 A154 154 0 1 0 374.6 356" fill="none" stroke="#FFFFFF" stroke-width="64"/><rect x="330" y="286" width="72" height="28" rx="14" fill="#C9C6FF"/>
+  <rect x="204" y="204" width="48" height="48" rx="12" fill="#A9A4FF"/>
+  <rect x="260" y="204" width="48" height="48" rx="12" fill="#5FD39A"/>
+  <rect x="204" y="260" width="48" height="48" rx="12" fill="#F0A15A"/>
+  <rect x="260" y="260" width="48" height="48" rx="12" fill="#F08A7A"/>
+</svg>

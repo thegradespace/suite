@@ -66,28 +66,18 @@ fn desaturate(pixels: &mut [u8]) {
     }
 }
 
-/// The ArtCraft wordmark, as supplied: dark ink for light backgrounds, white for dark ones.
-/// An ArtCraft trademark, not covered by the MIT/Apache license (`docs/brand/LICENSE-brand.txt`).
-pub fn artcraft_logo(dark_background: bool) -> ImageSource<'static> {
-    if dark_background {
-        egui::include_image!("../../../docs/brand/artcraft-logo-white.svg")
-    } else {
-        egui::include_image!("../../../docs/brand/artcraft-logo.svg")
-    }
-}
-
-/// A part of the ArtCraft logo in white, for tinting (`assets/logo-parts/README.md`).
+/// A part of the Gradespace Suite logo in white, for tinting (`assets/logo-parts/README.md`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LogoPart {
-    /// The "A" alone, in the mark's square view box.
+    /// The Gradespace mark alone, in its square view box. (Named for upstream's "A" mark.)
     A,
-    /// The wordmark's "A", in the wordmark's view box.
+    /// The wordmark's mark, in the wordmark's view box.
     WordmarkA,
     /// The wordmark's letters, in the wordmark's view box.
     WordmarkLetters,
 }
 
-/// The picture of `part`. ArtCraft trademarks, like [`artcraft_logo`].
+/// The picture of `part`, drawn by `scripts/gs-logo.py`.
 pub fn logo_part(part: LogoPart) -> ImageSource<'static> {
     match part {
         LogoPart::A => egui::include_image!("../../../assets/logo-parts/a.svg"),
@@ -96,20 +86,15 @@ pub fn logo_part(part: LogoPart) -> ImageSource<'static> {
     }
 }
 
-/// The ArtCraft wordmark's width / height (its SVG view box: 1038.05 × 108).
-pub const ARTCRAFT_LOGO_ASPECT: f32 = 1038.05 / 108.0;
+/// The Gradespace Suite wordmark's width / height (its SVG view box: 9511.15 × 1138.70).
+pub const LOGO_ASPECT: f32 = 9511.15 / 1138.70;
 
-/// A social service's logo (Simple Icons, white, for tinting), by its name in `catalog::SOCIAL`.
+/// A link's logo (white, for tinting), by its name in the footer's links. Gradespace Suite links
+/// only to its website and GitHub, so upstream's social-service logos are not shipped.
 pub fn social(service: &str) -> Option<ImageSource<'static>> {
     Some(match service {
-        "X" => egui::include_image!("../../../assets/social/x.svg"),
-        "YouTube" => egui::include_image!("../../../assets/social/youtube.svg"),
-        "TikTok" => egui::include_image!("../../../assets/social/tiktok.svg"),
-        "Instagram" => egui::include_image!("../../../assets/social/instagram.svg"),
         "GitHub" => egui::include_image!("../../../assets/social/github.svg"),
-        "Discord" => egui::include_image!("../../../assets/social/discord.svg"),
         "Website" => egui::include_image!("../../../assets/social/globe.svg"),
-        "LinkedIn" => egui::include_image!("../../../assets/social/linkedin.svg"),
         _ => return None,
     })
 }
@@ -168,44 +153,23 @@ pub(crate) fn platform(name: &str) -> Option<ImageSource<'static>> {
     })
 }
 
-/// The ArtCraft "A" mark in blue, as supplied: the launcher's app icon and getartcraft.com's favicon.
-pub fn artcraft_mark() -> ImageSource<'static> {
-    egui::include_image!("../../../docs/brand/artcraft-mark.svg")
+/// The Gradespace mark in Gradespace blue (`assets/brand/gradespace-mark.svg`).
+pub fn gradespace_mark() -> ImageSource<'static> {
+    egui::include_image!("../../../assets/brand/gradespace-mark.svg")
 }
 
 fn nightly_icon_revision(id: &str) -> &'static str {
     artcraft_launcher_core::hosted_catalog::metadata(id).and_then(|m| m.nightly_icon_sha256.as_deref()).unwrap_or("bundled")
 }
 
-/// Deep-background nightly artwork: prefers the signed hosted catalog's nightly icon from
-/// `getartcraft.com/launcher-nightly-icons/`, falling back to bundled artwork for offline use.
-/// Community or future unknown brands retain their supplied artwork, never a runtime tint.
+/// Developer Build artwork: the signed hosted catalog's nightly icon when it has one, else the
+/// app's own icon. Gradespace Suite ships no separate Developer Build artwork.
 fn nightly_app(id: &str) -> Option<ImageSource<'static>> {
     if let Some(png) = artcraft_launcher_core::hosted_catalog::nightly_icon(id) {
         let revision = nightly_icon_revision(id);
         return Some(ImageSource::Bytes { uri: format!("bytes://nightly-icons/{id}/{revision}.png").into(), bytes: png.into() });
     }
-    Some(match id {
-        "photocraft" => egui::include_image!("../../../assets/nightly-icons/photocraft.png"),
-        "vectorcraft" => egui::include_image!("../../../assets/nightly-icons/vectorcraft.png"),
-        "filmcraft" => egui::include_image!("../../../assets/nightly-icons/filmcraft.png"),
-        "lightcraft" => egui::include_image!("../../../assets/nightly-icons/lightcraft.png"),
-        "pdfcraft" => egui::include_image!("../../../assets/nightly-icons/pdfcraft.png"),
-        "effectcraft" => egui::include_image!("../../../assets/nightly-icons/effectcraft.png"),
-        "anicraft" => egui::include_image!("../../../assets/nightly-icons/anicraft.png"),
-        "designcraft" => egui::include_image!("../../../assets/nightly-icons/designcraft.png"),
-        "figcraft" => egui::include_image!("../../../assets/nightly-icons/figcraft.png"),
-        "soundcraft" => egui::include_image!("../../../assets/nightly-icons/soundcraft.png"),
-        "wordcraft" => egui::include_image!("../../../assets/nightly-icons/wordcraft.png"),
-        "deckcraft" => egui::include_image!("../../../assets/nightly-icons/deckcraft.png"),
-        "cadcraft" => egui::include_image!("../../../assets/nightly-icons/cadcraft.png"),
-        "gridcraft" => egui::include_image!("../../../assets/nightly-icons/gridcraft.png"),
-        "texturecraft" => egui::include_image!("../../../assets/nightly-icons/texturecraft.png"),
-        "materialcraft" => egui::include_image!("../../../assets/nightly-icons/materialcraft.png"),
-        "craft-anything" => egui::include_image!("../../../assets/nightly-icons/craft-anything.png"),
-        artcraft_launcher_core::catalog::LAUNCHER_ID => egui::include_image!("../../../assets/nightly-icons/artcraft-launcher.png"),
-        _ => return app(id),
-    })
+    app(id)
 }
 
 /// Nightly-only artwork; the explicit translated Developer Build tag stays beside the title.

@@ -27,13 +27,12 @@ pub struct Tray {
 }
 
 fn load_icon() -> Result<tray_icon::Icon, String> {
-    // The ArtCraft "A" mark (an ArtCraft trademark, not MIT/Apache: docs/brand/LICENSE-brand.txt).
-    // macOS tints the black mark to the menu bar's colours as a template image; elsewhere the
-    // blue mark is shown as supplied.
+    // The Gradespace mark (scripts/gs-icons.py). macOS tints the black mark to the menu bar's
+    // colours as a template image; elsewhere the blue mark is shown.
     let bytes: &[u8] = if cfg!(target_os = "macos") {
-        include_bytes!("../../../docs/brand/artcraft-mark-black-44.png")
+        include_bytes!("../../../assets/brand/gradespace-mark-black-44.png")
     } else {
-        include_bytes!("../../../docs/brand/artcraft-mark-64.png")
+        include_bytes!("../../../assets/brand/gradespace-mark-64.png")
     };
     let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Png).map_err(|e| e.to_string())?.into_rgba8();
     let (w, h) = img.dimensions();
@@ -46,7 +45,11 @@ fn load_icon() -> Result<tray_icon::Icon, String> {
 /// Windows and macOS keep tray-icon's defaults: there the title is drawn next to the icon (macOS)
 /// or unsupported (Windows), and the id never reaches the user.
 fn identity(builder: TrayIconBuilder) -> TrayIconBuilder {
-    if cfg!(any(target_os = "macos", target_os = "windows")) { builder } else { builder.with_id("artcraft-launcher").with_title("ArtCraft Launcher") }
+    if cfg!(any(target_os = "macos", target_os = "windows")) {
+        builder
+    } else {
+        builder.with_id("artcraft-launcher").with_title(artcraft_launcher_core::gradespace::PRODUCT)
+    }
 }
 
 impl Tray {
@@ -62,8 +65,14 @@ impl Tray {
         let discord = MenuItem::new(i18n::t("Join the ArtCraft Discord"), true, None);
         let quit = MenuItem::new(i18n::t("Quit ArtCraft Launcher"), true, None);
         let menu = Menu::new();
-        menu.append_items(&[&show, &check, &PredefinedMenuItem::separator(), &website, &github, &discord, &PredefinedMenuItem::separator(), &quit])
-            .map_err(|e| e.to_string())?;
+        let (top, bottom) = (PredefinedMenuItem::separator(), PredefinedMenuItem::separator());
+        let mut items: Vec<&dyn tray_icon::menu::IsMenuItem> = vec![&show, &check, &top, &website, &github];
+        // Upstream's Discord: Gradespace has no community chat yet (gradespace::surfaces).
+        if artcraft_launcher_core::gradespace::surfaces::COMMUNITY_LINKS {
+            items.push(&discord);
+        }
+        items.extend([&bottom as &dyn tray_icon::menu::IsMenuItem, &quit]);
+        menu.append_items(&items).map_err(|e| e.to_string())?;
         let links = [(website.id().clone(), WEBSITE_URL), (github.id().clone(), GITHUB_URL)];
         let discord_id = discord.id().clone();
         let image = load_icon()?;
@@ -73,7 +82,11 @@ impl Tray {
         let builder = builder.with_icon_templated(image);
         #[cfg(not(target_os = "macos"))]
         let builder = builder.with_icon(image);
-        let icon = builder.with_menu_on_left_click(cfg!(target_os = "macos")).with_tooltip("ArtCraft Launcher").build().map_err(|e| e.to_string())?;
+        let icon = builder
+            .with_menu_on_left_click(cfg!(target_os = "macos"))
+            .with_tooltip(artcraft_launcher_core::gradespace::PRODUCT)
+            .build()
+            .map_err(|e| e.to_string())?;
         let (tx, rx): (Sender<TrayAction>, Receiver<TrayAction>) = channel();
         let (show_id, check_id, quit_id) = (show.id().clone(), check.id().clone(), quit.id().clone());
         {
@@ -107,6 +120,7 @@ impl Tray {
                 wake();
             }
         }));
+        // brand-ok: translation keys, renamed as shown (i18n::tr).
         let labels = vec![
             (show, "Show ArtCraft Launcher"),
             (check, "Check for Updates"),
@@ -138,8 +152,9 @@ impl Tray {
             self.language = lang.code().to_string();
         }
         let tip = if count == 0 {
-            "ArtCraft Launcher".to_string()
+            artcraft_launcher_core::gradespace::PRODUCT.to_string()
         } else {
+            // brand-ok: a translation key, renamed as shown.
             i18n::trn(lang, count as u64, "ArtCraft Launcher · {n} update available", "ArtCraft Launcher · {n} updates available")
         };
         if tip != self.tooltip {

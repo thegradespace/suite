@@ -53,6 +53,7 @@ mod install_target;
 mod local_time;
 pub mod model;
 mod motion;
+pub mod names;
 mod nightly;
 mod nightly_sort;
 mod notes;

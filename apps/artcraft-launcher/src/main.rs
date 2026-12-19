@@ -36,7 +36,7 @@ use artcraft_launcher_ui_egui::theme::Tokens;
 use artcraft_launcher_ui_egui::{Host, LauncherUi, Settings, TitleBar};
 use eframe::wgpu::rwh::{HasDisplayHandle, RawDisplayHandle};
 
-const APP_ID: &str = "ai.storyteller.artcraft-launcher";
+const APP_ID: &str = artcraft_launcher_core::gradespace::BUNDLE_ID;
 const SETTINGS_KEY: &str = "settings";
 const DEFAULT_WINDOW_SIZE: [f32; 2] = [1280.0, 820.0];
 const MIN_WINDOW_SIZE: [f32; 2] = [720.0, 500.0];
@@ -62,7 +62,7 @@ fn main() -> ExitCode {
         return match result {
             Ok(()) => ExitCode::SUCCESS,
             Err(message) => {
-                eprintln!("ArtCraft Launcher: {message}");
+                eprintln!("{}: {message}", artcraft_launcher_core::gradespace::PRODUCT);
                 ExitCode::FAILURE
             }
         };
@@ -131,7 +131,8 @@ fn main() -> ExitCode {
             use std::io::Write;
             let _ = writeln!(
                 std::io::stderr(),
-                "ArtCraft Launcher: another launcher already holds this account's instance port and was asked to show its window; exiting."
+                "{}: another copy already holds this account's instance port and was asked to show its window; exiting.",
+                artcraft_launcher_core::gradespace::PRODUCT
             );
             return ExitCode::SUCCESS;
         }
@@ -144,7 +145,7 @@ fn main() -> ExitCode {
     if let Some(logs) = logs {
         match artcraft_launcher_native::paths::Paths::new() {
             Ok(paths) => match logs.attach_dir(&paths.logs()) {
-                Ok(path) => log::info!("ArtCraft Launcher {}, log file {}", env!("CARGO_PKG_VERSION"), path.display()),
+                Ok(path) => log::info!("{} {}, log file {}", artcraft_launcher_core::gradespace::PRODUCT, env!("CARGO_PKG_VERSION"), path.display()),
                 Err(e) => {
                     logs.no_file();
                     log::warn!("no log file: {e}");
@@ -202,7 +203,7 @@ fn main() -> ExitCode {
             let result = {
                 let (waker, launcher) = (waker.clone(), &mut launcher);
                 eframe::run_native(
-                    "ArtCraft Launcher",
+                    artcraft_launcher_core::gradespace::PRODUCT,
                     native_options(hidden, attempt),
                     Box::new(move |cc| {
                         launcher.open(cc, &waker)?;
@@ -261,10 +262,9 @@ fn main() -> ExitCode {
 /// in charge, and wgpu limits are clamped to the adapter so a short adapter cannot fail device
 /// creation.
 fn native_options(hidden: bool, backends: Option<eframe::wgpu::Backends>) -> eframe::NativeOptions {
-    let icon =
-        eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.artcraft-launcher.png")).ok();
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/com.gradespace.suite.png")).ok();
     let mut viewport = egui::ViewportBuilder::default()
-        .with_title("ArtCraft Launcher")
+        .with_title(artcraft_launcher_core::gradespace::PRODUCT)
         .with_app_id(APP_ID)
         .with_inner_size(DEFAULT_WINDOW_SIZE)
         .with_min_inner_size(MIN_WINDOW_SIZE)
@@ -483,7 +483,7 @@ fn report_startup_failure(backend: Option<eframe::wgpu::Backends>, error: &efram
     let message = startup_failure_message(lang, &backend_label(backend), &error.to_string());
     log::error!("{message}");
     rfd::MessageDialog::new()
-        .set_title("ArtCraft Launcher")
+        .set_title(artcraft_launcher_core::gradespace::PRODUCT)
         .set_description(message)
         .set_level(rfd::MessageLevel::Error)
         .set_buttons(rfd::MessageButtons::Ok)
@@ -493,6 +493,7 @@ fn report_startup_failure(backend: Option<eframe::wgpu::Backends>, error: &efram
 /// The startup-failure dialog's text in `lang`: the English message is the lookup key, and the
 /// `@msg` row carries the placeholders over into the translation, as every status message does.
 fn startup_failure_message(lang: i18n::Lang, backend: &str, error: &str) -> String {
+    // brand-ok: the English message is the catalog's key; i18n::message renames it as shown.
     let english = format!("ArtCraft Launcher couldn't start its window on {backend}: {error}");
     i18n::message(lang, &english)
 }
@@ -856,7 +857,7 @@ impl Host for DesktopHost {
             #[cfg(target_os = "macos")]
             claim_notification_identity();
             let mut n = notify_rust::Notification::new();
-            n.summary(&title).body(&body).appname("ArtCraft Launcher");
+            n.summary(&title).body(&body).appname(artcraft_launcher_core::gradespace::PRODUCT);
             #[cfg(windows)]
             n.app_id(APP_ID);
             #[cfg(all(unix, not(target_os = "macos")))]
@@ -1798,16 +1799,16 @@ mod tests {
         // English is the lookup key, so the dialog reads the same before a catalog has the row.
         assert_eq!(
             startup_failure_message(i18n::Lang::EN, "Direct3D 12", error),
-            "ArtCraft Launcher couldn't start its window on Direct3D 12: The parameter is incorrect. (0x80070057)"
+            "Gradespace Suite couldn't start its window on Direct3D 12: The parameter is incorrect. (0x80070057)"
         );
         // A catalog translates the sentence and carries the two placeholders' text over.
         assert_eq!(
             startup_failure_message(i18n::Lang::DE, "Direct3D 12", error),
-            "ArtCraft Launcher konnte sein Fenster auf Direct3D 12 nicht starten: The parameter is incorrect. (0x80070057)"
+            "Gradespace Suite konnte sein Fenster auf Direct3D 12 nicht starten: The parameter is incorrect. (0x80070057)"
         );
         assert_eq!(
             startup_failure_message(i18n::Lang::JA, "OpenGL", error),
-            "ArtCraft Launcher のウィンドウを OpenGL で起動できませんでした: The parameter is incorrect. (0x80070057)"
+            "Gradespace Suite のウィンドウを OpenGL で起動できませんでした: The parameter is incorrect. (0x80070057)"
         );
     }
 

@@ -1,30 +1,30 @@
-//! The header's ArtCraft logo, in the style chosen in Settings > Appearance.
+//! The header's Gradespace Suite logo, in the style chosen in Settings > Appearance.
 //!
-//! Invariants: the Wordmark style paints the supplied brand files untinted. Every other style is
-//! painted from the white part files in `assets/logo-parts/`, which hold the supplied path data
-//! unchanged; nothing is redrawn, clipped or measured here. Colours are theme tokens only, so a
-//! ThemeCraft theme recolours every style. The marks are ArtCraft trademarks
-//! (`docs/brand/LICENSE-brand.txt`).
+//! Invariants: every style is painted from the white part files in `assets/logo-parts/` (the
+//! Gradespace mark and the "Gradespace Suite" letters, written by `scripts/gs-logo.py`); nothing
+//! is redrawn, clipped or measured here. Colours are theme tokens only, so a ThemeCraft theme
+//! recolours every style. Gradespace Suite offers only the default style
+//! ([`crate::Surfaces::logo_styles`]).
 
 use egui::{Rect, Ui, Vec2, vec2};
 use serde::{Deserialize, Serialize};
 
 use crate::theme::Tokens;
 
-/// How the ArtCraft logo is drawn in the header.
+/// How the logo is drawn in the header.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum LogoStyle {
-    /// The wordmark as supplied: one ink for the "A" and the letters.
+    /// The wordmark in one ink, mark and letters.
     Wordmark,
     /// The whole wordmark in the theme's accent.
     AccentWordmark,
-    /// The "A" alone, in ink.
+    /// The mark alone, in ink.
     Mark,
-    /// The "A" alone, in the theme's accent.
+    /// The mark alone, in the theme's accent.
     AccentMark,
-    /// The "A" cut out of an accent tile.
+    /// The mark cut out of an accent tile.
     Tile,
-    /// The wordmark with the "A" in the theme's accent. Default, including unknown future styles.
+    /// The wordmark with the mark in the theme's accent. Default, including unknown future styles.
     #[default]
     #[serde(other)]
     AccentA,
@@ -49,15 +49,15 @@ impl LogoStyle {
     }
 }
 
-/// The wordmark's height in the header, and the side of the square the "A" alone is drawn in.
-const WORDMARK_H: f32 = 16.5;
+/// The wordmark's height in the header, and the side of the square the mark alone is drawn in.
+const WORDMARK_H: f32 = 22.0;
 pub(crate) const MARK: f32 = 28.0;
-/// The share of the accent tile's side that the "A" picture takes.
+/// The share of the accent tile's side that the mark takes.
 const TILE_MARK: f32 = 0.8;
 
-/// The room `style` takes. `compact` is the narrow header, where every style is the "A" alone.
+/// The room `style` takes. `compact` is the narrow header, where every style is the mark alone.
 pub(crate) fn size(style: LogoStyle, compact: bool) -> Vec2 {
-    if style.has_letters() && !compact { vec2(WORDMARK_H * crate::icons::ARTCRAFT_LOGO_ASPECT, WORDMARK_H) } else { Vec2::splat(MARK) }
+    if style.has_letters() && !compact { vec2(WORDMARK_H * crate::icons::LOGO_ASPECT, WORDMARK_H) } else { Vec2::splat(MARK) }
 }
 
 /// Paints `style` into `rect`, which is [`size`] for the same `style` and `compact`.
@@ -65,12 +65,7 @@ pub(crate) fn paint(ui: &Ui, style: LogoStyle, compact: bool, rect: Rect, t: &To
     use crate::icons::{LogoPart, logo_part};
     let letters = style.has_letters() && !compact;
     let (mark, text) = match style {
-        // As supplied, untinted: the wordmark in the mode's ink, or the blue "A" when narrow.
-        LogoStyle::Wordmark => {
-            let source = if letters { crate::icons::artcraft_logo(t.dark) } else { crate::icons::artcraft_mark() };
-            egui::Image::new(source).paint_at(ui, rect);
-            return;
-        }
+        LogoStyle::Wordmark => (t.ink, t.ink),
         LogoStyle::AccentA => (t.accent, t.ink),
         LogoStyle::AccentWordmark | LogoStyle::AccentMark => (t.accent, t.accent),
         LogoStyle::Mark => (t.ink, t.ink),

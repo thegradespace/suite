@@ -181,7 +181,8 @@ pub const SOCIAL: [(&str, &str); 0] = [];
 
 /// Upstream's community chat. Gradespace has none: every control that opens it is hidden
 /// ([`crate::gradespace::surfaces::COMMUNITY_LINKS`]), and the value stays only so upstream's
-/// code compiles unchanged. Allow-listed in `scripts/gs-brand-check.sh` for that reason.
+/// code compiles unchanged.
+// gs-allow: hidden while gradespace::surfaces::COMMUNITY_LINKS is off.
 pub const DISCORD_URL: &str = "https://discord.gg/artcraft";
 /// Deep link into the Discord application for that invite; hidden for the same reason.
 pub const DISCORD_APP_URL: &str = "discord://-/invite/artcraft";

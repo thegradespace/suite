@@ -150,7 +150,7 @@ impl PreviewBackend {
         let installed = row.installed.then(|| Installed {
             version: row.installed_version.as_deref().and_then(version::parse),
             source: InstallSource::Msi,
-            location: format!(r"C:\Program Files\ArtCraft\{}", app.name),
+            location: format!(r"C:\Program Files\Gradespace\{}", app.name),
             package: None,
             externally_managed: false,
             origin: None,
@@ -222,7 +222,7 @@ impl PreviewBackend {
                     installed: Some(Installed {
                         version: release.version.clone(),
                         source: InstallSource::Msi,
-                        location: format!(r"C:\Program Files\ArtCraft\{app}"),
+                        location: format!(r"C:\Program Files\Gradespace\{app}"),
                         package: None,
                         externally_managed: false,
                         origin: None,
@@ -350,8 +350,8 @@ impl Host for PreviewHost {
     /// Made-up folders, so the design preview shows the Runtime & folders card.
     fn runtime(&self) -> Option<artcraft_launcher_ui_egui::Runtime> {
         Some(artcraft_launcher_ui_egui::Runtime {
-            program_folder: r"%LOCALAPPDATA%\Programs\ArtCraft Launcher".into(),
-            logs_folder: r"%LOCALAPPDATA%\ArtCraft Launcher\logs".into(),
+            program_folder: r"%LOCALAPPDATA%\Programs\Gradespace Suite".into(),
+            logs_folder: r"%LOCALAPPDATA%\Gradespace Suite\logs".into(),
             per_user: Some(true),
         })
     }
@@ -585,7 +585,7 @@ fn run(path: &Path, route: Option<String>, capture: Option<PathBuf>) -> Result<(
     let capturing = capture.is_some();
     let (result, outcome) = mpsc::channel();
     eframe::run_native(
-        "ArtCraft Launcher",
+        artcraft_launcher_core::gradespace::PRODUCT,
         options,
         Box::new(move |cc| {
             framework::install(&cc.egui_ctx, "artcraft-launcher-preview")?;

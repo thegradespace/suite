@@ -2072,7 +2072,7 @@ fn the_wide_update_all_button_is_named_by_its_visible_label() {
 }
 
 /// The tooltip on the note beside a copy behind a release it can't take.
-const OUT_OF_REACH_TIP: &str = "0.5.0 is out, but ArtCraft Launcher can't install it over this copy.";
+const OUT_OF_REACH_TIP: &str = "0.5.0 is out, but Gradespace Suite can't install it over this copy.";
 
 #[test]
 /// The note beside a copy behind a release it can't take shows in the table too.
@@ -3313,7 +3313,7 @@ fn the_first_close_to_the_tray_is_explained_once() {
     l.hidden_to_tray(&mut host);
     assert!(l.settings.tray_hint_shown);
     assert_eq!(host.0.len(), 1, "{:?}", host.0);
-    assert_eq!(host.0[0].0, "ArtCraft Launcher is still running");
+    assert_eq!(host.0[0].0, "Gradespace Suite is still running");
     assert!(host.0[0].1.contains("tray icon"), "{}", host.0[0].1);
 }
 
@@ -3370,7 +3370,7 @@ fn settings_link_to_discord() {
     assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "Settings renders in-page, not as a modal");
     h.get_by_label("Community");
     snapshot(&mut h, "settings-dark");
-    h.get_by_label("Questions, ideas and news from the ArtCraft team");
+    h.get_by_label("Questions, ideas and news from the Gradespace team");
     h.get_by_label("Open Discord");
 }
 
@@ -3630,9 +3630,9 @@ fn the_launcher_updates_itself_and_quits_to_restart() {
         None,
     );
     h.run_steps(6);
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "ArtCraft Launcher 0.2.0 is available.");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "Gradespace Suite 0.2.0 is available.");
     assert_eq!(
-        h.query_all_by_label_contains("ArtCraft Launcher 0.2.0 is available").count(),
+        h.query_all_by_label_contains("Gradespace Suite 0.2.0 is available").count(),
         1,
         "the update title is announced once, not once by the icon and once by the heading"
     );
@@ -3661,9 +3661,9 @@ fn launcher_update_prompts_to_relaunch_with_updated_version() {
     let (mut h, _) = harness_with(ev, ViewMode::Grid, egui::Theme::Dark, true, 1.0);
     h.run_steps(6);
     // Dialog pops up on launch with the update prompt
-    h.get_by_role_and_label(egui::accesskit::Role::Label, "ArtCraft Launcher 0.2.0 is available.");
+    h.get_by_role_and_label(egui::accesskit::Role::Label, "Gradespace Suite 0.2.0 is available.");
     assert_eq!(
-        h.query_all_by_label_contains("ArtCraft Launcher 0.2.0 is available").count(),
+        h.query_all_by_label_contains("Gradespace Suite 0.2.0 is available").count(),
         1,
         "the update title is announced once, not once by the icon and once by the heading"
     );
@@ -4004,12 +4004,12 @@ fn the_footer_names_the_services_behind_what_is_on_screen() {
     ready.run_steps(6);
     ready.get_by_label_contains("Checked ");
     let limited = Event::CheckFinished { at: NOW - 180, source: Source::GitHubApi, rate_limited_until: Some(NOW + 600) };
-    assert_eq!(footer(vec![limited.clone()]), "Checked 3 min ago · using ArtCraft API");
+    assert_eq!(footer(vec![limited.clone()]), "Checked 3 min ago · using Gradespace API");
     let from_github = vec![
         Event::Latest { app: "wordcraft".into(), latest: LatestRelease::Found(release("wordcraft", "0.3.1", NOW)), from: Origin::GitHub },
         limited,
     ];
-    assert_eq!(footer(from_github), "Checked 3 min ago · using ArtCraft API and GitHub");
+    assert_eq!(footer(from_github), "Checked 3 min ago · using Gradespace API and GitHub");
 }
 
 #[test]
@@ -5368,7 +5368,7 @@ fn saved_filters_are_migrated_on_ui_construction() {
 /// three widths that matter visually.
 fn assert_header_at_width(h: &mut Harness<'_, Option<LauncherUi>>, bar: artcraft_launcher_ui_egui::TitleBar, theme: egui::Theme, width: f32) {
     let brand = h
-        .get_all_by_role_and_label(egui::accesskit::Role::Button, "ArtCraft")
+        .get_all_by_role_and_label(egui::accesskit::Role::Button, "Gradespace")
         .find(|n| n.rect().top() <= 20.0)
         .expect("header ArtCraft home button")
         .rect();
@@ -5415,7 +5415,7 @@ fn mac_header_draws_no_window_buttons_and_starts_clear_of_the_traffic_lights() {
                 assert_eq!(drawn, bar == TitleBar::Custom, "{bar:?} at {width}: {label}");
             }
             // "ArtCraft" also names an origin tab under the header: the logo is the one at the top.
-            let logo = h.get_all_by_label("ArtCraft").map(|node| node.rect()).min_by(|a, b| a.top().total_cmp(&b.top()));
+            let logo = h.get_all_by_label("Gradespace").map(|node| node.rect()).min_by(|a, b| a.top().total_cmp(&b.top()));
             lefts.push(logo.map_or(f32::NAN, |rect| rect.left()));
         }
         lefts
@@ -6600,7 +6600,7 @@ fn wide_settings_columns_are_about_the_same_height() {
     assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "Settings is an in-page route, not a modal");
     let rail = h.get_by_role_and_label(egui::accesskit::Role::Button, "General").rect();
     let body = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Language").rect();
-    let aside = h.get_by_label("Quit ArtCraft Launcher").rect();
+    let aside = h.get_by_label("Quit Gradespace Suite").rect();
     assert!(rail.right() < body.left() && body.right() < aside.left(), "rail {rail:?}, body {body:?}, aside {aside:?}");
     assert!(aside.right() <= 1180.0, "aside stays inside window: {aside:?}");
     h.check_accessibility();
@@ -7910,7 +7910,7 @@ fn font_filter_dropdown_picks_a_source_inside_the_filters_popover() {
 fn at_scroll_zero_the_first_row_starts_whole_below_the_toolbar() {
     for scale in [1.0, 1.25, 1.5] {
         for view in [ViewMode::Grid, ViewMode::Table] {
-            for tab in ["All apps", "ArtCraft", "Community"] {
+            for tab in ["All apps", "Gradespace", "Community"] {
                 let (mut h, _) = harness_at(view, egui::Theme::Dark, true, scale);
                 h.set_size(egui::vec2(1600.0, 900.0));
                 h.run_steps(8);
@@ -7957,7 +7957,7 @@ fn redesigned_header_adapts_below_1200_px_and_moves_search_when_narrow() {
         assert!(h.query_by_label("Craft App Suite").is_none(), "{width}: legacy 48px header must stay retired");
         assert!(h.query_by_label("Show apps as a table").is_none(), "{width}: legacy view toggle must stay retired");
         let brand = h
-            .get_all_by_role_and_label(egui::accesskit::Role::Button, "ArtCraft")
+            .get_all_by_role_and_label(egui::accesskit::Role::Button, "Gradespace")
             .find(|n| n.rect().top() <= 20.0)
             .expect("header brand button")
             .rect();
@@ -8207,7 +8207,7 @@ fn settings_stays_in_page_and_adapts_across_narrow_breakpoints() {
         assert_eq!(h.query_all_by_role(egui::accesskit::Role::Dialog).count(), 0, "{width}: Settings must never fall back to a modal");
         let rail = h.get_by_role_and_label(egui::accesskit::Role::Button, "General").rect();
         let body = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Language").rect();
-        let aside = h.get_by_label("Quit ArtCraft Launcher").rect();
+        let aside = h.get_by_label("Quit Gradespace Suite").rect();
         for (name, rect) in [("rail", rail), ("body", body), ("aside", aside)] {
             assert!(rect.left() >= 0.0 && rect.right() <= width + 0.5, "{width}: {name} {rect:?}");
         }
@@ -8574,6 +8574,8 @@ fn appearance_logo_grid_chooses_the_header_logo_style() {
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.set_size(egui::vec2(1280.0, 1100.0));
     h.run_steps(6);
+    // Upstream's choice of logo styles, which Gradespace hides.
+    h.state_mut().as_mut().unwrap().set_surfaces(artcraft_launcher_ui_egui::Surfaces::ALL);
     open_settings_category(&mut h, "Appearance");
     assert_ne!(h.state().as_ref().unwrap().settings.logo, LogoStyle::Mark, "the test must change the style");
     // A grid, not a column: the second tile is beside the first, and a later one is under it.
@@ -8811,4 +8813,34 @@ fn nightly_settings_button_opens_advanced_settings_category() {
 
     // Advanced shows the Developer builds (Nightly) section; Appearance does not.
     h.get_by_label("Turn off Nightly builds");
+}
+
+/// What people see on the apps page and in every Settings category Gradespace Suite shows, in
+/// both views and appearances, names none of upstream's products, websites or chat
+/// (`scripts/gs-brand-check.sh` runs this). App names come from the catalog under test and are not
+/// checked here.
+#[test]
+fn the_interface_names_no_upstream_product_site_or_chat() {
+    const UPSTREAM: [&str; 6] = ["ArtCraft", "getartcraft", "craft.ing", "Discord", "Craft App Suite", "storytold"];
+    fn check(h: &Harness<'_, Option<LauncherUi>>, place: &str) {
+        for term in UPSTREAM {
+            let found: Vec<String> = h.query_all_by_label_contains(term).map(|node| format!("{node:?}").chars().take(160).collect()).collect();
+            assert!(found.is_empty(), "{place} shows {term:?}: {found:#?}");
+        }
+    }
+    for (view, theme) in [(ViewMode::Grid, egui::Theme::Light), (ViewMode::Table, egui::Theme::Dark)] {
+        let (mut h, _) = harness(view, theme, true);
+        h.set_size(egui::vec2(1280.0, 900.0));
+        h.run_steps(8);
+        check(&h, &format!("the {view:?} page"));
+        open_settings_category(&mut h, "General");
+        for category in ["General", "Updates", "Appearance", "Storage", "Advanced"] {
+            let Some(button) = h.get_all_by_role_and_label(egui::accesskit::Role::Button, category).find(|node| node.rect().top() > 62.0) else {
+                continue;
+            };
+            button.click();
+            h.run_steps(4);
+            check(&h, &format!("Settings > {category}"));
+        }
+    }
 }

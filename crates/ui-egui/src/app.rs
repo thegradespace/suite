@@ -1877,8 +1877,11 @@ impl LauncherUi {
             }
         }
         match (api, github) {
-            (true, true) => Some(crate::i18n::fmt(tl!("{a} and {b}"), &[("a", Origin::ArtCraftApi.label()), ("b", Origin::GitHub.label())])),
-            (true, false) => Some(Origin::ArtCraftApi.label().to_string()),
+            (true, true) => Some(crate::names::renamed(&crate::i18n::fmt(
+                tl!("{a} and {b}"),
+                &[("a", Origin::ArtCraftApi.label()), ("b", Origin::GitHub.label())],
+            ))),
+            (true, false) => Some(crate::names::renamed(Origin::ArtCraftApi.label())),
             (false, true) => Some(Origin::GitHub.label().to_string()),
             (false, false) => None,
         }

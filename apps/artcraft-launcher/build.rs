@@ -20,10 +20,10 @@ fn main() {
     }
     let mut res = winresource::WindowsResource::new();
     res.set_icon("../../assets/app-icon/artcraft-launcher.ico")
-        .set("ProductName", "ArtCraft Launcher")
-        .set("FileDescription", "ArtCraft Launcher")
-        .set("CompanyName", "Learning Machines LLC")
-        .set("LegalCopyright", "Copyright (c) the ArtCraft Launcher authors. MIT OR Apache-2.0.")
+        .set("ProductName", "Gradespace Suite")
+        .set("FileDescription", "Gradespace Suite")
+        .set("CompanyName", "Gradespace Ltd")
+        .set("LegalCopyright", "Copyright (c) the ArtCraft Launcher authors and Gradespace Ltd. MIT OR Apache-2.0.")
         .set("OriginalFilename", "artcraft-launcher.exe")
         .set("InternalName", "artcraft-launcher");
     if let Err(e) = res.compile() {

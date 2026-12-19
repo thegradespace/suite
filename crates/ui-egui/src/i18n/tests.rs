@@ -220,8 +220,9 @@ fn update_all_accessible_name_starts_with_visible_caption_in_every_language() {
 #[test]
 fn product_names_stay_in_english() {
     for lang in Lang::all() {
-        for name in ["ArtCraft Launcher", "Craft App Suite", "Launcher"] {
-            assert_eq!(tr(lang, name), name, "{}", lang.code());
+        // Gradespace shows its own names in their place (crate::names), still in English.
+        for (name, shown) in [("ArtCraft Launcher", "Gradespace Suite"), ("Craft App Suite", "Gradespace apps"), ("Launcher", "Launcher")] {
+            assert_eq!(tr(lang, name), shown, "{}", lang.code());
         }
     }
 }

@@ -23,7 +23,7 @@ commands:
   version [set X.Y.Z[-pre]]
                   print the workspace version, or set it (Cargo.toml + Cargo.lock)
   ico <out.ico> <in.png>...
-                  pack square PNGs (<= 256 px) into a Windows .ico (see packaging/icons.sh)
+                  pack square PNGs (<= 256 px) into a Windows .ico (see scripts/gs-icons.py)
   icns <out.icns> <in.png>...
                   pack square PNGs (16-1024 px) into a macOS .icns, on any OS
   local sync | serve | status

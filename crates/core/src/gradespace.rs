@@ -25,6 +25,12 @@ pub const MAC_TEAM_ID: &str = "N8867HXWJ8";
 pub const BUNDLE_PREFIX: &str = "com.gradespace.";
 /// The Suite's own bundle id.
 pub const BUNDLE_ID: &str = "com.gradespace.suite";
+/// The folder, under the system's per-user data and cache folders, that holds the Suite's own
+/// files: "Gradespace Suite" on macOS and Windows, "gradespace-suite" elsewhere. Upstream's
+/// ("ArtCraft Launcher") is left alone, so the two can sit side by side.
+pub const DATA_DIR: &str = if cfg!(any(target_os = "macos", target_os = "windows")) { "Gradespace Suite" } else { "gradespace-suite" };
+/// The folder beside a portable copy that holds its files.
+pub const PORTABLE_DATA_DIR: &str = "GradespaceSuiteData";
 /// The product token of the Suite's HTTP User-Agent (`Gradespace-Suite/<version>`).
 pub const USER_AGENT_PRODUCT: &str = "Gradespace-Suite";
 /// Where a hosted copy of the catalog's icons would live. Nothing is fetched from it in v0.1

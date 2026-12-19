@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "note": "Gradespace Suite design review state: the four Gradespace apps."
+  },
+  "launcher": {
+    "version": "0.6.0",
+    "platform": "Windows 11",
+    "uiEngine": "egui 0.37",
+    "configFile": "settings.toml",
+    "mcpBridgeAddress": "127.0.0.1:47530"
+  },
+  "apps": [
+    {
+      "id": "write",
+      "name": "Gradespace Write",
+      "tagline": "Documents, in your own handwriting if you like",
+      "origin": "Gradespace",
+      "publisher": "Gradespace Ltd",
+      "installed": true,
+      "installedVersion": "1.2.0",
+      "availableVersion": null,
+      "pinnedVersion": null,
+      "downloadsLabel": null,
+      "sizeMb": 142,
+      "channel": "Stable",
+      "transfer": {
+        "kind": "Ready",
+        "pinned": false
+      }
+    },
+    {
+      "id": "sheets",
+      "name": "Gradespace Sheets",
+      "tagline": "Spreadsheets and charts",
+      "origin": "Gradespace",
+      "publisher": "Gradespace Ltd",
+      "installed": true,
+      "installedVersion": "1.1.0",
+      "availableVersion": "1.2.0",
+      "pinnedVersion": null,
+      "downloadsLabel": null,
+      "sizeMb": 118,
+      "channel": "Stable",
+      "transfer": {
+        "kind": "Ready",
+        "pinned": false
+      }
+    },
+    {
+      "id": "slides",
+      "name": "Gradespace Slides",
+      "tagline": "Presentations",
+      "origin": "Gradespace",
+      "publisher": "Gradespace Ltd",
+      "installed": false,
+      "installedVersion": null,
+      "availableVersion": "1.0.0",
+      "pinnedVersion": null,
+      "downloadsLabel": null,
+      "sizeMb": 126,
+      "channel": "Stable",
+      "transfer": {
+        "kind": "Downloading",
+        "percent": 42
+      }
+    },
+    {
+      "id": "pdf",
+      "name": "Gradespace PDF",
+      "tagline": "Read, sign and organise PDFs",
+      "origin": "Gradespace",
+      "publisher": "Gradespace Ltd",
+      "installed": false,
+      "installedVersion": null,
+      "availableVersion": "1.0.0",
+      "pinnedVersion": null,
+      "downloadsLabel": null,
+      "sizeMb": 64,
+      "channel": "Stable",
+      "transfer": {
+        "kind": "Available"
+      }
+    }
+  ],
+  "nightlyApps": [],
+  "fonts": [],
+  "extensions": [],
+  "announcements": [],
+  "settings": {
+    "general": {
+      "language": "Automatic",
+      "keepInTray": true,
+      "openOnCurrentDesktop": true,
+      "hideCommunityApps": false,
+      "startWithWindows": false
+    },
+    "updates": {
+      "checkFrequency": "Daily",
+      "autoInstall": true,
+      "notifyWhenReady": true,
+      "defaultChannel": "Stable"
+    },
+    "appearance": {
+      "mode": "Dark",
+      "theme": "Gradespace",
+      "density": "Comfortable",
+      "textScalePct": 100,
+      "iconSize": "Medium",
+      "updateAppShortcuts": true
+    },
+    "storage": {
+      "cacheGb": 1.2,
+      "keepOldVersions": true,
+      "appsDir": "C:\\Program Files\\Gradespace Suite",
+      "cacheDir": "%LOCALAPPDATA%\\Gradespace Suite\\cache",
+      "modelsDir": "%LOCALAPPDATA%\\Gradespace Suite\\models"
+    },
+    "aiAgents": {
+      "enabled": false,
+      "appAccessMode": "All installed apps",
+      "addedClients": []
+    },
+    "aiConnections": {
+      "featureFlagEnabled": false,
+      "defaultProvider": "None"
+    },
+    "fonts": {
+      "allowDownloads": true,
+      "showPreviews": true,
+      "previewServer": "Default",
+      "craftAppsOnly": false
+    },
+    "extensions": {
+      "autoUpdate": true,
+      "sandboxAlwaysOn": true,
+      "extraPluginFolder": null
+    },
+    "advanced": {
+      "nightlyEnabled": false,
+      "nightlyMcpAllowed": false,
+      "proxy": "System"
+    }
+  }
+}

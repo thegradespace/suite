@@ -356,9 +356,12 @@ pub fn bold() -> FontFamily {
     FontFamily::Name("bold".into())
 }
 
-/// Bold display text.
+/// The family for page titles and large headings: Jost SemiBold, then Figtree Bold.
+pub const HEADING: &str = "heading";
+
+/// Display text: page titles and large headings, in Jost SemiBold (Figtree Bold behind it).
 pub fn display() -> FontFamily {
-    bold()
+    FontFamily::Name(HEADING.into())
 }
 
 /// Label and badge weight.
@@ -423,6 +426,11 @@ fn font_definitions(cjk: Option<Lang>) -> FontDefinitions {
         stack.extend(fallback.iter().cloned());
         fonts.families.insert(family, stack);
     }
+    const JOST_SEMIBOLD: &[u8] = include_bytes!("../../../assets/fonts/Jost-SemiBold.ttf");
+    fonts.font_data.insert("Jost-SemiBold".to_owned(), Arc::new(FontData::from_static(JOST_SEMIBOLD)));
+    let mut heading = vec!["Jost-SemiBold".to_owned(), "Figtree-Bold".to_owned()];
+    heading.extend(fallback.iter().cloned());
+    fonts.families.insert(display(), heading);
     // The CJK face, behind everything else, from the system: only when asked for, as the font is
     // large.
     if let Some(lang) = cjk
@@ -606,19 +614,19 @@ mod tests {
     }
 
     /// The web build's bundled font set (`font_definitions`) is deliberate and bounded: four Figtree
-    /// weights, egui's Latin fallbacks, its small monochrome icon face and the two attributed
+    /// weights, Jost SemiBold for headings, egui's Latin fallbacks, its small monochrome icon face and the two attributed
     /// monochrome emoji faces. The desktop stack (`ui_fonts`) has the same faces and adds system fonts
     /// on demand; its order is tested in `ui_fonts::tests`.
     #[test]
     fn production_fonts_are_latin_plus_attributed_monochrome_fallbacks() {
         let fonts = font_definitions(None);
-        for expected in ["Figtree", "Figtree-Medium", "Figtree-SemiBold", "Figtree-Bold"] {
+        for expected in ["Figtree", "Figtree-Medium", "Figtree-SemiBold", "Figtree-Bold", "Jost-SemiBold"] {
             assert!(fonts.font_data.contains_key(expected), "missing bundled face {expected}: {:?}", fonts.font_data.keys().collect::<Vec<_>>());
         }
         for fallback in ["Ubuntu-Light", "Hack", "egui-icons", "NotoEmoji-Regular", "emoji-icon-font"] {
             assert!(fonts.font_data.contains_key(fallback), "missing egui fallback {fallback}");
         }
-        assert_eq!(fonts.font_data.len(), 9, "unexpected extra faces: {:?}", fonts.font_data.keys().collect::<Vec<_>>());
+        assert_eq!(fonts.font_data.len(), 10, "unexpected extra faces: {:?}", fonts.font_data.keys().collect::<Vec<_>>());
         for family in [egui::FontFamily::Proportional, egui::FontFamily::Monospace, medium(), semibold(), bold(), display(), mono(), mono_bold()] {
             let stack = fonts.families.get(&family).unwrap_or_else(|| panic!("family {family:?} missing"));
             assert_eq!(
@@ -645,7 +653,7 @@ mod tests {
         let fonts = font_definitions(None);
         assert_eq!(
             fonts.font_data.len(),
-            9,
+            10,
             "the coverage test is only meaningful for the bundled stack: {:?}",
             fonts.font_data.keys().collect::<Vec<_>>()
         );

@@ -17,26 +17,32 @@ use egui::epaint::text::VariationCoords;
 use egui::{FontData, FontTweak};
 
 use crate::i18n::Lang;
+use crate::theme::HEADING;
 
 const FIGTREE: &[u8] = include_bytes!("../../../assets/fonts/Figtree-Variable.ttf");
+const JOST_SEMIBOLD: &[u8] = include_bytes!("../../../assets/fonts/Jost-SemiBold.ttf");
 
 /// Script registry for `UiFonts`.
 static SCRIPTS: I18nScripts = I18nScripts;
 
 /// The families that start with a Figtree face.
-fn figtree_families() -> [FontRef; 4] {
-    [FontRef::proportional(), FontRef::named("medium"), FontRef::named(SEMIBOLD), FontRef::named("bold")]
+fn figtree_families() -> [FontRef; 5] {
+    [FontRef::proportional(), FontRef::named("medium"), FontRef::named(SEMIBOLD), FontRef::named("bold"), FontRef::named(HEADING)]
 }
 
 /// Every family the launcher draws with.
-fn all_families() -> [FontRef; 5] {
-    let [proportional, medium, semibold, bold] = figtree_families();
-    [proportional, medium, semibold, bold, FontRef::monospace()]
+fn all_families() -> [FontRef; 6] {
+    let [proportional, medium, semibold, bold, heading] = figtree_families();
+    [proportional, medium, semibold, bold, heading, FontRef::monospace()]
 }
 
 fn figtree_face(weight: f32, scale: f32) -> FontData {
     let coords = VariationCoords::new([(*b"wght", weight)]);
     FontData::from_static(FIGTREE).tweak(FontTweak { coords, scale, ..Default::default() })
+}
+
+fn jost_face(scale: f32) -> FontData {
+    FontData::from_static(JOST_SEMIBOLD).tweak(FontTweak { scale, ..Default::default() })
 }
 
 /// Builds the launcher's `UiFonts` configuration on desktop (on-demand `SystemCandidates`
@@ -46,9 +52,11 @@ pub(crate) fn ui_fonts(scale: f32, ui_language: &str) -> UiFonts<'static> {
         .app_face("Figtree", figtree_face(400.0, scale), &[FontRef::proportional()])
         .app_face("Figtree-Medium", figtree_face(500.0, scale), &[FontRef::named("medium")])
         .app_face("Figtree-SemiBold", figtree_face(600.0, scale), &[FontRef::named(SEMIBOLD)])
-        .app_face("Figtree-Bold", figtree_face(700.0, scale), &[FontRef::named("bold")])
+        .app_face("Jost-SemiBold", jost_face(scale), &[FontRef::named(HEADING)])
+        .app_face("Figtree-Bold", figtree_face(700.0, scale), &[FontRef::named("bold"), FontRef::named(HEADING)])
         .family(Family::monospace())
         .family(Family::named(SEMIBOLD).weight(600))
+        .family(Family::named(HEADING).weight(600))
         // egui's faces go right behind the app's face, ahead of the emoji faces and the CJK face
         // that `stack` adds, as they did before the on-demand loader.
         .egui_face("Ubuntu-Light", &figtree_families())

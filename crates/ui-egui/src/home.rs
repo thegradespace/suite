@@ -105,7 +105,7 @@ impl LauncherUi {
             _ => tl!("Good evening"),
         };
         ui.horizontal(|ui| {
-            ui.label(RichText::new(greeting).size(26.0).family(theme::semibold()).color(t.ink_strong));
+            ui.label(RichText::new(greeting).size(26.0).family(theme::display()).color(t.ink_strong));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(RichText::new(day_text(now)).size(14.0).color(t.muted));
             });

@@ -9167,6 +9167,97 @@ fn recent_files_open_in_their_app_and_missing_ones_say_so_and_can_be_removed() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+impl Gs {
+    fn drop_files(&mut self, paths: &[&str]) {
+        for path in paths {
+            self.h.input_mut().dropped_files.push(std::sync::Arc::new(Dropped(std::path::PathBuf::from(path))));
+        }
+        self.h.run_steps(3);
+    }
+    fn finish(&mut self, job: u64, result: Result<String, String>) {
+        self.events.borrow_mut().push(Event::ConvertFinished { job, result });
+        self.h.run_steps(3);
+    }
+    fn step(&mut self) -> String {
+        self.launcher().convert_panel_state().map(|(_, step)| step).unwrap_or_default()
+    }
+}
+
+/// Several files dropped together: one type for all, each made by its own app in turn. A file
+/// that can't become it is left out, one whose app isn't installed fails with the reason, and the
+/// end says what was saved.
+#[test]
+fn several_dropped_files_become_one_type_together() {
+    let mut gs = gradespace(Settings::default());
+    gs.drop_files(&["/docs/Trip letter.docx", "/docs/Scan.pdf", "/docs/Pitch.pptx", "/docs/song.mp3"]);
+    assert_eq!(gs.step(), "batch:choose:4");
+    gs.h.get_by_label("4 files");
+    gs.h.get_by_label_contains("they will be left out: song.mp3");
+    assert!(gs.h.query_by_label("Document (.docx) · 1 file").is_none(), "rarer types wait behind More types");
+    gs.h.get_by_label("More types (6)").click();
+    // The panel grows and centres again: let it settle before clicking.
+    gs.h.run_steps(4);
+    gs.h.get_by_label("Document (.docx) · 1 file");
+    gs.h.get_by_label("PDF (.pdf) · 2 files").click();
+    gs.h.run_steps(3);
+    let converts = gs.converts();
+    assert_eq!(converts.len(), 1, "only the file whose app is installed is sent");
+    let (job, app, input, to) = converts[0].clone();
+    assert_eq!((app.as_str(), input.as_str(), to.as_str()), ("wordcraft", "/docs/Trip letter.docx", "pdf"));
+    assert_eq!(gs.step(), "batch:running:0/1:pdf");
+    gs.h.get_by_label("Making 1 of 1 .pdf copies…");
+    gs.finish(job, Ok("/docs/Trip letter.pdf".into()));
+    assert_eq!(gs.step(), "batch:done:saved=1,failed=1,skipped=2");
+    gs.h.get_by_label("Saved 1 of 2 as .pdf, each beside its original.");
+    let failed = gs.h.get_by_label_contains("Pitch.pptx: ").accesskit_node().value().unwrap_or_default().to_string();
+    assert!(failed.ends_with("isn't installed on this computer."), "{failed}");
+    gs.h.get_by_label_contains("Left out, as they can't become .pdf: Scan.pdf, song.mp3");
+    gs.h.get_by_label("Done").click();
+    gs.h.run_steps(2);
+    assert!(gs.launcher().convert_panel_state().is_none());
+}
+
+/// A file that fails doesn't stop the others; Cancel stops after the file being made.
+#[test]
+fn a_batch_goes_on_past_a_failure_and_cancel_stops_it() {
+    let mut gs = gradespace(Settings::default());
+    gs.drop_files(&["/docs/a.docx", "/docs/b.docx", "/docs/c.docx"]);
+    gs.h.run_steps(4);
+    gs.h.get_by_label("PDF (.pdf)").click();
+    gs.h.run_steps(3);
+    let first = gs.converts()[0].0;
+    gs.finish(first, Err("The file is damaged.".into()));
+    let converts = gs.converts();
+    assert_eq!(converts.len(), 2, "the next file is sent after a failure");
+    assert_eq!(converts[1].2, "/docs/b.docx");
+    assert_eq!(gs.step(), "batch:running:1/3:pdf");
+    gs.h.run_steps(3);
+    gs.h.get_by_label("Cancel").click();
+    gs.h.run_steps(2);
+    assert!(gs.sent.borrow().contains(&Command::CancelConvert { job: converts[1].0 }));
+    gs.finish(converts[1].0, Err(artcraft_launcher_core::protocol::CANCELLED.into()));
+    assert_eq!(gs.converts().len(), 2, "nothing more is sent after Cancel");
+    assert_eq!(gs.step(), "batch:done:saved=0,failed=1,skipped=0");
+    gs.h.get_by_label("Stopped. 0 of 3 .pdf copies were saved.");
+    gs.h.get_by_label_contains("a.docx: The file is damaged.");
+}
+
+/// A dropped folder gives the files directly in it, by name, without hidden files or subfolders.
+#[test]
+fn a_dropped_folder_converts_the_files_in_it() {
+    let dir = std::env::temp_dir().join(format!("gs-batch-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("inner")).unwrap();
+    for name in ["b.docx", "A.docx", ".hidden.docx", "inner/c.docx"] {
+        std::fs::write(dir.join(name), b"x").unwrap();
+    }
+    let mut gs = gradespace(Settings::default());
+    gs.drop_files(&[dir.to_str().unwrap()]);
+    assert_eq!(gs.step(), "batch:choose:2");
+    gs.h.get_by_label_contains("A.docx, b.docx");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_dropped_document_offers_what_write_makes_and_reports_the_saved_file() {
     let mut gs = gradespace(Settings::default());

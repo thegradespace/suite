@@ -29,6 +29,7 @@ mod catalog_layout;
 mod catalog_sort;
 #[cfg(not(target_arch = "wasm32"))]
 mod cjk_font;
+mod convert_batch;
 mod convert_panel;
 pub mod density;
 mod details;

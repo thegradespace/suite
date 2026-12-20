@@ -35,16 +35,24 @@ pub(crate) struct Panel {
     /// The dropped file's full path.
     pub(crate) input: String,
     pub(crate) state: State,
+    /// Several files: one type for all of them ([`crate::convert_batch`]).
+    pub(crate) batch: Option<crate::convert_batch::Batch>,
     /// Keyboard focus goes to the panel's first control on the next pass: it opened or changed.
     focus: bool,
 }
 
 impl Panel {
     fn new(input: String) -> Self {
-        Self { input, state: State::Choose, focus: true }
+        Self { input, state: State::Choose, batch: None, focus: true }
     }
 
-    fn set(&mut self, state: State) {
+    /// The panel for several files; `input` is the first.
+    pub(crate) fn many(inputs: Vec<String>) -> Self {
+        let first = inputs.first().cloned().unwrap_or_default();
+        Self { input: first, state: State::Choose, batch: Some(crate::convert_batch::Batch::new(inputs)), focus: true }
+    }
+
+    pub(crate) fn set(&mut self, state: State) {
         self.state = state;
         self.focus = true;
     }
@@ -60,7 +68,7 @@ impl Panel {
 }
 
 /// What a file type is called on its button. Plain descriptions, not product names.
-fn type_name(ext: &str) -> &'static str {
+pub(crate) fn type_name(ext: &str) -> &'static str {
     match ext {
         "pdf" => "PDF",
         "docx" | "odt" => tl!("Document"),
@@ -91,6 +99,9 @@ impl LauncherUi {
     /// The panel the person sees: whether it is open, and on which step. For tests.
     pub fn convert_panel_state(&self) -> Option<(String, String)> {
         self.convert.as_ref().map(|panel| {
+            if let Some(batch) = &panel.batch {
+                return (panel.input.clone(), batch.describe(panel.running()));
+            }
             let step = match &panel.state {
                 State::Choose => "choose".to_owned(),
                 State::Running { to, .. } => format!("running:{to}"),
@@ -111,6 +122,10 @@ impl LauncherUi {
                 // The panel was closed while it ran: say where the file went.
                 self.toast(fmt(tl!("Saved {file}"), &[("file", &file_name(output))]), false);
             }
+        }
+        if ours && self.convert.as_ref().is_some_and(|p| p.batch.is_some()) {
+            self.on_batch_converted(result);
+            return;
         }
         let Some(panel) = self.convert.as_mut().filter(|_| ours) else { return };
         let to = match &panel.state {
@@ -133,11 +148,17 @@ impl LauncherUi {
                 i.raw.dropped_files.iter().map(|f| f.path().to_string_lossy().into_owned()).filter(|p| !p.is_empty()).collect();
             (hovered, dropped)
         });
-        if let Some(first) = dropped.first() {
-            if dropped.len() > 1 {
-                self.toast(fmt(tl!("One file at a time: {file} is the one used."), &[("file", &file_name(first))]), false);
+        if !dropped.is_empty() {
+            let (files, more) = crate::convert_batch::expand(&dropped);
+            if more {
+                let max = crate::convert_batch::MAX_FILES.to_string();
+                self.toast(fmt(tl!("The first {n} files are used. Drop the rest afterwards."), &[("n", &max)]), false);
             }
-            self.open_convert(first.clone());
+            match files.as_slice() {
+                [] => self.toast(tl!("That folder has no files in it."), false),
+                [one] => self.open_convert(one.clone()),
+                _ => self.open_convert_many(files),
+            }
         }
         self.convert_panel(ctx);
         if let Some(name) = hovered.or_else(|| self.preview_drop.clone()) {
@@ -165,6 +186,10 @@ impl LauncherUi {
 
     /// The panel's content. Returns whether it should close.
     fn convert_panel_body(&mut self, ui: &mut egui::Ui, panel: &mut Panel) -> bool {
+        if panel.batch.is_some() {
+            let focus = std::mem::take(&mut panel.focus);
+            return self.batch_body(ui, panel, focus);
+        }
         let t = Tokens::get(ui.ctx());
         let name = file_name(&panel.input);
         let owner = convert::choices(Path::new(&panel.input));

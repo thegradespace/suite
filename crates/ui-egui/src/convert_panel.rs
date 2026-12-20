@@ -262,12 +262,16 @@ impl LauncherUi {
                     status(ui, &fmt(tl!("Making a .{ext} copy…"), &[("ext", &to)]), t.ink);
                 });
                 ui.add_space(16.0);
+                // Cancel stays where it was before the conversion started: on the right.
                 ui.horizontal(|ui| {
-                    let cancel = widgets::button(ui, tl!("Cancel"), Kind::Secondary, 90.0).on_hover_text(tl!("Stop converting. Nothing is saved."));
-                    focus_first(&cancel);
-                    if cancel.clicked() {
-                        self.act_command(Command::CancelConvert { job });
-                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let cancel =
+                            widgets::button(ui, tl!("Cancel"), Kind::Secondary, 90.0).on_hover_text(tl!("Stop converting. Nothing is saved."));
+                        focus_first(&cancel);
+                        if cancel.clicked() {
+                            self.act_command(Command::CancelConvert { job });
+                        }
+                    });
                 });
                 ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
             }

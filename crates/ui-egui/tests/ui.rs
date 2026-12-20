@@ -9177,6 +9177,7 @@ fn a_dropped_document_offers_what_write_makes_and_reports_the_saved_file() {
     }
     assert!(gs.h.query_by_label("Document (.docx)").is_none(), "not the type it already is");
     assert!(gs.h.query_by_label("Spreadsheet (.xlsx)").is_none(), "Write doesn't make spreadsheets");
+    let cancel_before = gs.h.get_by_label("Cancel").rect().right();
     gs.h.get_by_label("PDF (.pdf)").click();
     gs.h.run_steps(2);
     let converts = gs.converts();
@@ -9186,6 +9187,8 @@ fn a_dropped_document_offers_what_write_makes_and_reports_the_saved_file() {
     assert!(gs.launcher().convert_panel_state().unwrap().1.starts_with("running"));
     // The panel gets shorter and centres again: let it settle before clicking.
     gs.h.run_steps(3);
+    let cancel_after = gs.h.get_by_label("Cancel").rect().right();
+    assert!((cancel_before - cancel_after).abs() < 1.0, "Cancel stays on the right: {cancel_before} then {cancel_after}");
     gs.h.get_by_label("Cancel").click();
     gs.h.run_steps(2);
     assert!(gs.sent.borrow().contains(&Command::CancelConvert { job }));

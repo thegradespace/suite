@@ -80,12 +80,32 @@ pub fn file_type(path: &Path) -> Option<String> {
     path.extension().and_then(|e| e.to_str()).filter(|e| !e.is_empty()).map(str::to_ascii_lowercase)
 }
 
-/// The app that opens `input`, and the types it can turn it into, in the app's own order. The
-/// input's own type is left out: "converting" a .docx to .docx would only copy it.
+/// Conversions another app makes from a file its owner opens: (from, to, app). Markdown is
+/// Write's, but Slides reads it as a presentation (each `#` heading a slide, its bullets the text).
+const ALSO: &[(&str, &str, Tool)] = &[("md", "pptx", Tool::Slides)];
+
+/// The app that opens `input`, and the types it can turn it into, in the app's own order, then any
+/// another app makes from it ([`tool_for`] says which). The input's own type is left out:
+/// "converting" a .docx to .docx would only copy it.
 pub fn choices(input: &Path) -> Option<(Tool, Vec<&'static str>)> {
     let from = file_type(input)?;
     let tool = Tool::for_input(&from)?;
-    Some((tool, tool.writes().iter().copied().filter(|to| *to != from).collect()))
+    let mut out: Vec<&'static str> = tool.writes().iter().copied().filter(|to| *to != from).collect();
+    for (f, to, _) in ALSO {
+        if *f == from && !out.contains(to) {
+            out.push(to);
+        }
+    }
+    Some((tool, out))
+}
+
+/// The app that turns a file of type `from` into type `to`: the owner, unless another app makes
+/// that type from it (Markdown to PowerPoint is Slides). `None` when no app does.
+pub fn tool_for(from: &str, to: &str) -> Option<Tool> {
+    if let Some((_, _, tool)) = ALSO.iter().find(|(f, t, _)| *f == from && *t == to) {
+        return Some(*tool);
+    }
+    Tool::for_input(from).filter(|tool| tool.writes().contains(&to))
 }
 
 /// The most "(n)" copies tried before giving up on a free name.
@@ -214,5 +234,17 @@ mod tests {
     fn the_last_line_that_says_something_is_the_error() {
         assert_eq!(last_line(b"reading...\nerror: the file is damaged\n\n  \n").as_deref(), Some("error: the file is damaged"));
         assert_eq!(last_line(b"\n \n"), None);
+    }
+
+    #[test]
+    fn markdown_can_become_a_presentation_through_slides() {
+        let (tool, to) = choices(Path::new("notes.md")).unwrap();
+        assert_eq!(tool, Tool::Write, "Write still opens it");
+        assert!(to.contains(&"pptx") && to.contains(&"pdf") && !to.contains(&"md"), "{to:?}");
+        assert_eq!(tool_for("md", "pptx"), Some(Tool::Slides));
+        assert_eq!(tool_for("md", "docx"), Some(Tool::Write));
+        assert_eq!(tool_for("html", "pptx"), None);
+        assert!(!choices(Path::new("page.html")).unwrap().1.contains(&"pptx"));
+        assert_eq!(tool_for("docx", "pptx"), None);
     }
 }

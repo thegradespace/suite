@@ -9258,6 +9258,24 @@ fn a_dropped_folder_converts_the_files_in_it() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Markdown is Write's, but Slides makes a presentation of it: the choice shows beside Write's own,
+/// greyed out with the reason while Slides isn't installed, and the window keeps its width.
+#[test]
+fn dropped_markdown_also_offers_a_presentation_which_needs_slides() {
+    let mut gs = gradespace(Settings::default());
+    gs.drop_file(std::path::Path::new("/docs/Lesson.md"));
+    assert_eq!(gs.launcher().convert_panel_state().map(|(_, step)| step).as_deref(), Some("choose"));
+    gs.h.get_by_label("Document (.docx)");
+    let cancel = gs.h.get_by_label("Cancel").rect().right();
+    let pptx = gs.h.get_by_label_contains("(.pptx)");
+    assert!(pptx.accesskit_node().is_disabled(), "Slides isn't installed here, so it can't be picked");
+    pptx.click();
+    gs.h.run_steps(3);
+    assert!(gs.converts().is_empty(), "a greyed-out choice converts nothing");
+    let after = gs.h.get_by_label("Cancel").rect().right();
+    assert!((cancel - after).abs() < 1.0, "the window keeps its width: {cancel} then {after}");
+}
+
 #[test]
 fn a_dropped_document_offers_what_write_makes_and_reports_the_saved_file() {
     let mut gs = gradespace(Settings::default());

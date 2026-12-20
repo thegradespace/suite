@@ -81,8 +81,11 @@ impl Batch {
     fn choose(&mut self, to: &str, app_of: impl Fn(convert::Tool) -> &'static str) {
         self.to = Some(to.to_owned());
         for input in &self.inputs {
+            let from = convert::file_type(Path::new(input)).unwrap_or_default();
             match convert::choices(Path::new(input)) {
-                Some((tool, outputs)) if outputs.contains(&to) => self.work.push((app_of(tool).to_owned(), input.clone())),
+                Some((tool, outputs)) if outputs.contains(&to) => {
+                    self.work.push((app_of(convert::tool_for(&from, to).unwrap_or(tool)).to_owned(), input.clone()));
+                }
                 _ => self.skipped.push(input.clone()),
             }
         }

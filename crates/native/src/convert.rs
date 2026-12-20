@@ -36,7 +36,7 @@ pub fn run(tool: Tool, app_name: &str, tools: &Path, input: &Path, to: &str, sto
     if !input.is_file() {
         return Err(format!("{name} isn't there any more."));
     }
-    if !tool.writes().contains(&to) || convert::file_type(input).and_then(|from| Tool::for_input(&from)) != Some(tool) {
+    if convert::file_type(input).and_then(|from| convert::tool_for(&from, to)) != Some(tool) {
         return Err(format!("{app_name} can't turn {name} into a .{to} file."));
     }
     let program = tools.join(tool.program());

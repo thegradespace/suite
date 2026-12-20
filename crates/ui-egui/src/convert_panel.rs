@@ -263,12 +263,32 @@ impl LauncherUi {
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+                    let from = convert::file_type(Path::new(&panel.input)).unwrap_or_default();
                     for ext in outputs {
+                        // Another app may make this type (Markdown to PowerPoint is Slides).
+                        let maker = convert::tool_for(&from, ext).unwrap_or(tool);
+                        let maker_app = self.home_app(maker);
                         let label = format!("{} (.{ext})", type_name(ext));
-                        let button = widgets::button(ui, &label, Kind::Secondary, 0.0)
-                            .on_hover_text(fmt(tl!("Save a .{ext} copy beside the original"), &[("ext", ext)]));
+                        let ready = self.is_installed(maker_app);
+                        let hover = if ready {
+                            fmt(tl!("Save a .{ext} copy beside the original"), &[("ext", ext)])
+                        } else {
+                            fmt(tl!("{app} makes .{ext} files. Install it to make one."), &[("app", self.home_app_name(maker)), ("ext", ext)])
+                        };
+                        let button = if ready {
+                            widgets::button(ui, &label, Kind::Secondary, 0.0)
+                        } else {
+                            // Greyed out in a slot of the button's own size, so the row keeps its width.
+                            let size = vec2(widgets::button_width(ui, &label, 0.0), crate::density::control_h(ui).max(ui.spacing().interact_size.y));
+                            ui.allocate_ui(size, |ui| {
+                                ui.disable();
+                                widgets::button(ui, &label, Kind::Secondary, 0.0)
+                            })
+                            .inner
+                        }
+                        .on_hover_text(hover);
                         if button.clicked() {
-                            self.act(UiAction::Convert { app: app.to_owned(), input: panel.input.clone(), to: ext.to_owned() });
+                            self.act(UiAction::Convert { app: maker_app.to_owned(), input: panel.input.clone(), to: ext.to_owned() });
                         }
                     }
                 });

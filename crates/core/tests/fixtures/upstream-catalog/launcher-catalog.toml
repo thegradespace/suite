@@ -39,7 +39,7 @@ ink_light = [26, 91, 196]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "PhotoCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/photocraft"
 tagline = "Image editing"
 [apps.details]
@@ -130,7 +130,7 @@ ink_light = [184, 58, 36]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "VectorCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/vectorcraft"
 tagline = "Vector illustration"
 [apps.details]
@@ -196,7 +196,7 @@ ink_light = [106, 63, 214]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "FilmCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/filmcraft"
 tagline = "Video editing, color and sound"
 [apps.details]
@@ -258,7 +258,7 @@ ink_light = [138, 88, 0]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "LightCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/lightcraft"
 tagline = "Photo library and raw development"
 [apps.details]
@@ -324,7 +324,7 @@ ink_light = [183, 2, 40]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "PdfCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/pdfcraft"
 tagline = "Reading, organizing and protecting PDFs"
 [apps.details]
@@ -374,7 +374,7 @@ ink_light = [176, 32, 108]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "EffectCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/effectcraft"
 tagline = "Motion graphics and visual effects"
 [apps.details]
@@ -440,7 +440,7 @@ ink_light = [112, 101, 0]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "AniCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/anicraft"
 site = "https://github.com/storytold/anicraft"
 tagline = "2D vector animation"
@@ -491,7 +491,7 @@ ink_light = [69, 112, 8]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "DesignCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/designcraft"
 tagline = "Page layout and publishing"
 [apps.details]
@@ -545,7 +545,7 @@ ink_light = [4, 122, 86]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "FigCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/figcraft"
 tagline = "Interface design and prototyping"
 [apps.details]
@@ -595,7 +595,7 @@ ink_light = [14, 114, 144]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "SoundCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/soundcraft"
 tagline = "Recording, editing and mixing audio"
 [apps.details]
@@ -655,7 +655,7 @@ ink_light = [42, 68, 184]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "WordCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/wordcraft"
 tagline = "Writing and document design"
 [apps.details]
@@ -721,7 +721,7 @@ ink_light = [168, 79, 10]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "DeckCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/deckcraft"
 tagline = "Presentations and slide shows"
 [apps.details]
@@ -787,7 +787,7 @@ ink_light = [26, 111, 168]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "CADCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/cadcraft"
 tagline = "Computer-aided design and drafting"
 [apps.details]
@@ -846,7 +846,7 @@ ink_light = [18, 112, 58]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "GridCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/gridcraft"
 tagline = "Spreadsheets and data"
 [apps.details]
@@ -912,7 +912,7 @@ ink_light = [156, 74, 21]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "TextureCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/texturecraft"
 tagline = "3D texture painting"
 [apps.details]
@@ -950,7 +950,7 @@ ink_light = [16, 101, 115]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "MaterialCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/materialcraft"
 site = "https://getartcraft.com/apps/materialcraft"
 tagline = "Procedural material design"
@@ -989,7 +989,7 @@ ink_light = [22, 89, 196]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "Craft Anything"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/craft-anything"
 tagline = "Find out how any software works, then craft your own"
 [apps.details]
@@ -1114,7 +1114,7 @@ ink_light = [90, 60, 170]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "StencilCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/stencilcraft"
 tagline = "Vinyl, stencil and laser cut studio"
 [apps.details]
@@ -1138,7 +1138,7 @@ ink_light = [160, 90, 20]
 kind = "official"
 mac_team = "N8867HXWJ8"
 name = "LoopCraft"
-publisher = "Gradespace Ltd"
+publisher = "Upstream test list"
 repo = "storytold/loopcraft"
 tagline = "Pattern-based music workstation"
 [apps.details]

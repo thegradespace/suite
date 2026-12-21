@@ -82,7 +82,8 @@ pub fn file_type(path: &Path) -> Option<String> {
 
 /// Conversions another app makes from a file its owner opens: (from, to, app). Markdown is
 /// Write's, but Slides reads it as a presentation (each `#` heading a slide, its bullets the text).
-const ALSO: &[(&str, &str, Tool)] = &[("md", "pptx", Tool::Slides)];
+/// A web page is Write's too, but Sheets reads its tables as a workbook, one sheet for each.
+const ALSO: &[(&str, &str, Tool)] = &[("md", "pptx", Tool::Slides), ("html", "xlsx", Tool::Sheets), ("htm", "xlsx", Tool::Sheets)];
 
 /// The app that opens `input`, and the types it can turn it into, in the app's own order, then any
 /// another app makes from it ([`tool_for`] says which). The input's own type is left out:
@@ -246,5 +247,18 @@ mod tests {
         assert_eq!(tool_for("html", "pptx"), None);
         assert!(!choices(Path::new("page.html")).unwrap().1.contains(&"pptx"));
         assert_eq!(tool_for("docx", "pptx"), None);
+    }
+
+    #[test]
+    fn a_web_page_can_become_a_workbook_through_sheets() {
+        for name in ["prices.html", "prices.htm"] {
+            let (tool, to) = choices(Path::new(name)).unwrap();
+            assert_eq!(tool, Tool::Write, "Write still opens it");
+            assert!(to.contains(&"xlsx") && to.contains(&"docx"), "{to:?}");
+        }
+        assert_eq!(tool_for("html", "xlsx"), Some(Tool::Sheets));
+        assert_eq!(tool_for("htm", "xlsx"), Some(Tool::Sheets));
+        assert_eq!(tool_for("html", "docx"), Some(Tool::Write));
+        assert_eq!(tool_for("md", "xlsx"), None);
     }
 }

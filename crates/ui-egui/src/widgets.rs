@@ -247,6 +247,21 @@ pub fn title_bar_drag(ui: &mut Ui) {
     };
     #[cfg(not(all(unix, not(target_os = "macos"))))]
     let held_move = false;
+    // Gradespace: on macOS the window is moved here, a step per pointer move, and the system is
+    // not asked to. Asked (`StartDrag`, AppKit's `performWindowDragWithEvent`), macOS answers
+    // "Window move completed without beginning" and the window stays where it is: by the time
+    // the frame that saw the drag hands the request over, the press is no longer the event AppKit
+    // is handling. The pointer keeps the spot of the bar it took hold of.
+    #[cfg(target_os = "macos")]
+    {
+        let _ = (held_move, sent);
+        if resp.dragged_by(egui::PointerButton::Primary)
+            && let Some(to) = mac_window_move(ui.ctx())
+        {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::OuterPosition(to));
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
     if (resp.drag_started_by(egui::PointerButton::Primary) || held_move) && !ui.ctx().data_mut(|d| d.get_temp::<bool>(sent).unwrap_or(false)) {
         ui.ctx().data_mut(|d| d.insert_temp(sent, true));
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
@@ -256,6 +271,21 @@ pub fn title_bar_drag(ui: &mut Ui) {
         let maximized = ui.input(|i| i.viewport().maximized.unwrap_or(false));
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!maximized));
     }
+}
+
+/// Where a title-bar drag puts the window on macOS: its corner moves by as far as the pointer is
+/// from the spot the press took hold of. Only a frame in which the pointer moved counts. The
+/// pointer's place is measured inside the window, so once the window has caught up it reads as
+/// the press's spot again; without a new pointer event the old reading would move the window a
+/// second time for the same pull.
+#[cfg(any(target_os = "macos", test))]
+fn mac_window_move(ctx: &egui::Context) -> Option<egui::Pos2> {
+    ctx.input(|i| {
+        let moved = i.events.iter().any(|e| matches!(e, egui::Event::PointerMoved(_)));
+        let pull = i.pointer.latest_pos()? - i.pointer.press_origin()?;
+        let corner = i.viewport().outer_rect?.min;
+        (moved && pull != egui::Vec2::ZERO).then_some(corner + pull)
+    })
 }
 
 /// On Linux and the BSDs the window system takes the pointer once a window move or resize
@@ -1305,6 +1335,29 @@ pub fn heading(text: &str, size: f32, color: Color32) -> RichText {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Gradespace, macOS: a pull on the title bar moves the window's corner by the pull, once per
+    /// pointer move. A frame with no new pointer event moves nothing, or one pull would keep
+    /// pushing the window along.
+    #[test]
+    fn a_mac_title_bar_pull_moves_the_window_by_the_pull_once_per_pointer_move() {
+        let ctx = egui::Context::default();
+        let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(800.0, 600.0));
+        let outer = egui::Rect::from_min_size(egui::pos2(100.0, 50.0), screen.size());
+        let frame = |events: Vec<egui::Event>| {
+            let mut input = egui::RawInput { screen_rect: Some(screen), events, ..Default::default() };
+            input.viewports.entry(egui::ViewportId::ROOT).or_default().outer_rect = Some(outer);
+            let mut to = None;
+            ctx.run_ui(input, |ui| to = mac_window_move(ui.ctx())).drop_without_applying_deltas();
+            to
+        };
+        let grab = egui::pos2(300.0, 20.0);
+        assert_eq!(frame(vec![egui::Event::PointerMoved(grab)]), None, "no press yet");
+        let press = egui::Event::PointerButton { pos: grab, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE };
+        assert_eq!(frame(vec![press]), None, "a press alone moves nothing");
+        assert_eq!(frame(vec![egui::Event::PointerMoved(grab + egui::vec2(40.0, 25.0))]), Some(egui::pos2(140.0, 75.0)));
+        assert_eq!(frame(vec![]), None, "the same pull is not applied twice");
+    }
 
     /// The release that ends a window move is never delivered on Linux and the BSDs (#1358), so
     /// both drags below are left unreleased on purpose: each must still start its own move.

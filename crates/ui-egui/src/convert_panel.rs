@@ -243,7 +243,9 @@ impl LauncherUi {
                     let why = fmt(tl!("{app} isn't installed on this computer. It's needed to open or convert this file."), &[("app", app_name)]);
                     status(ui, &why, t.ink);
                     ui.add_space(4.0);
-                    ui.label(RichText::new(tl!("Ask Gradespace for the installer.")).color(t.muted));
+                    let how =
+                        if self.surfaces.installs { tl!("You can install it from the Apps page.") } else { tl!("Ask Gradespace for the installer.") };
+                    ui.label(RichText::new(how).color(t.muted));
                     ui.add_space(16.0);
                     ui.horizontal(|ui| {
                         let done = widgets::button(ui, tl!("Close"), Kind::Primary, 90.0);

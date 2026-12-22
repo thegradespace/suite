@@ -2992,6 +2992,10 @@ fn check_plan(http: &Http, mirror: Option<&String>, pre: bool, paths: &Paths, sh
     if let Some(base) = mirror {
         // A local mirror answers for everything: GitHub is never asked.
         (local_feed(http, base), Fallback { trust_feed: true, github_every: GITHUB_FALLBACK_EVERY })
+    } else if !artcraft_launcher_core::gradespace::HOSTED_CATALOG {
+        // No hosted feed is published: GitHub answers, and the website is not asked.
+        let github_every = if shared.loaded.load(Ordering::SeqCst) { GITHUB_FALLBACK_EVERY } else { EARLY_GITHUB_EVERY };
+        (None, Fallback { trust_feed: false, github_every })
     } else {
         remote_plan(pre, feed_and_fallback(http, paths, shared))
     }

@@ -9343,7 +9343,7 @@ fn a_file_whose_app_is_missing_or_unknown_offers_no_conversion() {
     let mut gs = gradespace(Settings::default());
     gs.drop_file(std::path::Path::new("/docs/budget.xlsx"));
     gs.h.get_by_label_contains("isn't installed on this computer. It's needed to open or convert this file.");
-    gs.h.get_by_label("Ask Gradespace for the installer.");
+    gs.h.get_by_label("You can install it from the Apps page.");
     assert!(gs.h.query_by_label("PDF (.pdf)").is_none());
     gs.h.get_by_label("Close").click();
     gs.h.run_steps(2);
@@ -9354,24 +9354,21 @@ fn a_file_whose_app_is_missing_or_unknown_offers_no_conversion() {
 }
 
 #[test]
-fn gradespace_offers_no_install_update_or_download_and_says_it_works_offline() {
+fn gradespace_offers_install_and_update_for_its_own_apps_and_nothing_from_the_community() {
     let mut gs = gradespace(Settings::default());
     gs.launcher().set_page(artcraft_launcher_ui_egui::Page::Apps);
     gs.h.run_steps(3);
-    // Releases were reported and Slides was downloading: none of it is offered.
-    for label in ["Install", "Update all", "Check for updates", "Community"] {
+    // Releases were reported: the apps that aren't installed can be installed, the others updated.
+    assert!(gs.h.query_all_by_label("Install").next().is_some(), "Sheets isn't installed and can be");
+    assert!(gs.h.query_all_by_label_contains("Update to").next().is_some(), "Write and PDF have a newer release");
+    assert!(gs.h.query_all_by_label_contains("Downloading").next().is_some(), "Slides is downloading");
+    for label in ["Community", "Works offline", "Ask Gradespace for the installer"] {
         assert!(gs.h.query_by_label(label).is_none(), "{label} is shown");
     }
-    assert!(gs.h.query_all_by_label_contains("Update to").next().is_none());
-    assert!(gs.h.query_all_by_label_contains("Downloading").next().is_none());
-    // The test build lists the whole upstream catalog: every app but Write and PDF isn't installed.
-    assert!(gs.h.query_all_by_label("Not installed").count() >= 2, "Sheets and Slides");
-    assert!(gs.h.query_all_by_label("Ask Gradespace for the installer").next().is_some());
-    gs.h.get_by_label("Works offline");
     gs.h.get_by_label("Settings").click();
     gs.h.run_steps(3);
-    assert!(gs.h.query_by_label("Updates").is_none());
     gs.h.get_by_label("Advanced").click();
     gs.h.run_steps(3);
+    // The Suite asks GitHub directly; it has no proxy settings while the rest of the network is off.
     assert!(gs.h.query_by_label("Proxy").is_none());
 }

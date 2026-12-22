@@ -41,8 +41,8 @@ pub const CATALOG_URL: &str = "https://thegradespace.com/suite/launcher-catalog.
 /// The catalog's detached signature at that address.
 pub const CATALOG_SIGNATURE_URL: &str = "https://thegradespace.com/suite/launcher-catalog.toml.sig";
 
-/// The single network switch for v0.1. While it is `false` the Suite makes no request of its own:
-/// it opens the apps already on this computer and reads its app list from the copy built in.
+/// The network switch for everything but release checks. While it is `false` the Suite reads its
+/// app list from the copy built in and asks no website of ours for anything.
 /// Each feature below follows it, except release checks, which have their own switch.
 pub const NETWORK: bool = false;
 
@@ -58,9 +58,11 @@ pub const SCREENSHOTS: bool = NETWORK;
 pub const FONT_STORE: bool = NETWORK;
 /// The Suite replacing itself with a newer release.
 pub const SELF_UPDATE: bool = NETWORK;
-/// Looking up our apps' releases on GitHub, which installing and updating need. Off for v0.1
-/// because our app repositories have no releases yet; the Suite opens apps that are installed.
-pub const RELEASE_CHECKS: bool = false;
+/// Looking up our apps' releases on GitHub, which installing and updating need. On since the
+/// first public release: the Suite asks GitHub for the newest release of each of our apps and of
+/// itself, and installs or updates them. It is the one feature that reaches the network while
+/// [`NETWORK`] is off.
+pub const RELEASE_CHECKS: bool = true;
 
 /// What the interface says where a release check would have answered.
 pub const RELEASE_CHECKS_OFF: &str = "Checking for new versions is off in this version of Gradespace Suite.";

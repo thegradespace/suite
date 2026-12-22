@@ -350,6 +350,9 @@ impl LauncherUi {
         // Gradespace Suite lists only its own apps, so there is nothing to filter by origin.
         if !self.surfaces.community_apps {
             self.origin_filter = None;
+            if self.surfaces.sides {
+                self.side_tabs(ui);
+            }
             return;
         }
         if !self.settings.hide_community_apps {

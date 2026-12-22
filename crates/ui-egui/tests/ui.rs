@@ -9372,3 +9372,52 @@ fn gradespace_offers_install_and_update_for_its_own_apps_and_nothing_from_the_co
     // The Suite asks GitHub directly; it has no proxy settings while the rest of the network is off.
     assert!(gs.h.query_by_label("Proxy").is_none());
 }
+
+#[test]
+fn gradespace_has_a_work_and_a_create_side_on_home_and_on_the_apps_page() {
+    let mut gs = gradespace(Settings::default());
+    // Home: the office apps under Work, and the creative side under Create.
+    for label in ["Work", "Create"] {
+        assert!(gs.h.query_all_by_label(label).next().is_some(), "Home has no {label} row");
+    }
+    assert!(gs.h.query_by_label("Start something new").is_none());
+    // Video is announced, not published: its card says so and is no button.
+    let video = gs.h.get_by_label_contains("New video");
+    let spoken = video.accesskit_node().label().unwrap_or_default();
+    assert!(spoken.contains("Gradespace Video") && spoken.contains("Coming soon"), "{spoken}");
+    assert!(video.accesskit_node().is_disabled());
+    video.click();
+    gs.h.run_steps(2);
+    assert!(!gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { .. })), "{:?}", gs.sent.borrow());
+    snapshot(&mut gs.h, "gradespace-home-two-sides-light");
+
+    // Apps: Productivity first, with the office apps and nothing that is still coming. (These
+    // tests run on upstream's app list, whose ids differ from ours and are all on this side.)
+    gs.launcher().set_page(artcraft_launcher_ui_egui::Page::Apps);
+    gs.h.run_steps(3);
+    let shown = |gs: &mut Gs| gs.launcher().visible_ids_for_test();
+    let office = ["wordcraft", "gridcraft", "deckcraft", "pdfcraft"];
+    assert!(office.iter().all(|id| shown(&mut gs).contains(id)), "{:?}", shown(&mut gs));
+    assert!(gs.h.query_by_label_contains("Gradespace Video").is_none());
+    snapshot(&mut gs.h, "gradespace-apps-productivity-light");
+
+    // Creativity: no app is published yet, so it shows what is on the way and no "No apps match".
+    gs.h.get_by_label("Creativity").click();
+    gs.h.run_steps(3);
+    assert!(shown(&mut gs).is_empty(), "{:?}", shown(&mut gs));
+    assert!(gs.h.query_by_label("No apps match").is_none());
+    gs.h.get_by_label("On the way");
+    let video = gs.h.get_by_label_contains("Gradespace Video");
+    assert!(video.accesskit_node().label().unwrap_or_default().contains("Coming soon"));
+    snapshot(&mut gs.h, "gradespace-apps-creativity-light");
+
+    // A search looks on both sides, and leaves out what cannot be opened yet.
+    gs.launcher().set_search_for_test("a");
+    gs.h.run_steps(3);
+    assert!(!shown(&mut gs).is_empty(), "a search from Creativity finds the office apps");
+    assert!(gs.h.query_by_label("On the way").is_none());
+    gs.launcher().set_search_for_test("");
+    gs.h.get_by_label("Productivity").click();
+    gs.h.run_steps(3);
+    assert!(office.iter().all(|id| shown(&mut gs).contains(id)));
+}

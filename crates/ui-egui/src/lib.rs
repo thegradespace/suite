@@ -78,6 +78,7 @@ mod settings_general;
 mod settings_storage;
 mod settings_updates;
 mod sheet;
+mod sides;
 pub mod surfaces;
 mod table;
 pub mod theme;

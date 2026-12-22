@@ -330,6 +330,8 @@ pub struct LauncherUi {
     pub(crate) search_focused: bool,
     pub(crate) search_index: usize,
     pub(crate) origin_filter: Option<artcraft_launcher_core::catalog::AppKind>,
+    /// The side of the Suite the Apps page lists ([`crate::Surfaces::sides`]).
+    pub(crate) side: artcraft_launcher_core::gradespace::Side,
     pub(crate) toasts: Vec<Toast>,
     pub(crate) dialog: Option<Dialog>,
     /// Release-note text scale for this session, independent of the main UI zoom.
@@ -525,6 +527,7 @@ impl LauncherUi {
             search_focused: false,
             search_index: 0,
             origin_filter: None,
+            side: artcraft_launcher_core::gradespace::Side::default(),
             toasts: Vec::new(),
             dialog: None,
             notes_zoom: 1.0,
@@ -1691,12 +1694,19 @@ impl LauncherUi {
     fn apps_page_body(&mut self, ui: &mut egui::Ui, ids: &[&'static str]) {
         // Escape must run even when search/filter leaves no rows (grid/table skipped).
         self.clear_pin_drag_on_escape(ui);
-        if ids.is_empty() {
+        let coming = self.coming_here();
+        if ids.is_empty() && coming.is_empty() {
             crate::page_parts::empty(ui, tl!("No apps match"));
+        } else if ids.is_empty() {
+            self.coming_cards(ui, &coming);
         } else {
             match self.settings.view {
                 ViewMode::Grid => self.grid(ui, ids),
                 ViewMode::Table => self.table(ui, ids),
+            }
+            if !coming.is_empty() {
+                ui.add_space(24.0);
+                self.coming_cards(ui, &coming);
             }
         }
         ui.add_space(16.0);
@@ -1892,6 +1902,8 @@ impl LauncherUi {
                 self.in_filter(e, self.settings.filter)
                     && !(self.settings.hide_community_apps && e.app.kind == artcraft_launcher_core::catalog::AppKind::Community)
                     && (self.settings.hide_community_apps || self.origin_filter.is_none_or(|kind| kind == e.app.kind))
+                    // A search looks on both sides: the app wanted may be on the other one.
+                    && (!self.surfaces.sides || !needle.is_empty() || artcraft_launcher_core::gradespace::side(e.app.id) == self.side)
                     && self.platform.is_none_or(|p| e.app.runs_on(p.os))
                     && (needle.is_empty()
                         || crate::views::search_rank(e.app.name, &needle).is_some()

@@ -62,7 +62,7 @@ pub(crate) fn file_name(path: &str) -> String {
 }
 
 /// Text laid out to fit `width`, ready to paint.
-fn galley(ui: &Ui, text: &str, size: f32, family: egui::FontFamily, color: egui::Color32, width: f32) -> std::sync::Arc<egui::Galley> {
+pub(crate) fn galley(ui: &Ui, text: &str, size: f32, family: egui::FontFamily, color: egui::Color32, width: f32) -> std::sync::Arc<egui::Galley> {
     ui.painter().layout(text.to_owned(), egui::FontId::new(size, family), color, width)
 }
 
@@ -114,6 +114,10 @@ impl LauncherUi {
 
     fn home_body(&mut self, ui: &mut Ui, host: &mut dyn crate::Host) {
         self.new_row(ui, host);
+        if self.surfaces.sides {
+            ui.add_space(24.0);
+            self.create_row(ui);
+        }
         ui.add_space(32.0);
         self.recent_files(ui);
         ui.add_space(28.0);
@@ -124,7 +128,7 @@ impl LauncherUi {
     /// New document, New spreadsheet, New presentation and Open a PDF.
     fn new_row(&mut self, ui: &mut Ui, host: &mut dyn crate::Host) {
         let t = Tokens::get(ui.ctx());
-        widgets::hud(ui, tl!("Start something new"), t.faint);
+        widgets::hud(ui, if self.surfaces.sides { tl!("Work") } else { tl!("Start something new") }, t.faint);
         ui.add_space(12.0);
         let gap = 16.0;
         let width = ui.available_width();
@@ -137,6 +141,30 @@ impl LauncherUi {
             let (row, col) = (at / cols, at % cols);
             let min = area.min + vec2(col as f32 * (card_w + gap), row as f32 * (card_h + gap));
             self.new_card(ui, Rect::from_min_size(min, vec2(card_w, card_h)), tool, host);
+        }
+    }
+
+    /// The creative side's row: a card for each creative app. Until one is published its card
+    /// says it is coming and does nothing.
+    fn create_row(&mut self, ui: &mut Ui) {
+        use artcraft_launcher_core::gradespace::{COMING, Side, side};
+        let coming: Vec<_> = COMING.iter().filter(|app| side(app.id) == Side::Creativity).collect();
+        if coming.is_empty() {
+            return;
+        }
+        let t = Tokens::get(ui.ctx());
+        widgets::hud(ui, tl!("Create"), t.faint);
+        ui.add_space(12.0);
+        let gap = 16.0;
+        let width = ui.available_width();
+        let cols = if width >= 720.0 { 4 } else { 2 };
+        let card_w = (width - gap * (cols as f32 - 1.0)) / cols as f32;
+        let card_h = 118.0;
+        let rows = coming.len().div_ceil(cols);
+        let (area, _) = ui.allocate_exact_size(vec2(width, rows as f32 * card_h + (rows as f32 - 1.0) * gap), Sense::hover());
+        for (at, app) in coming.iter().enumerate() {
+            let min = area.min + vec2((at % cols) as f32 * (card_w + gap), (at / cols) as f32 * (card_h + gap));
+            crate::sides::coming_card(ui, Rect::from_min_size(min, vec2(card_w, card_h)), app, app.start, app.name);
         }
     }
 

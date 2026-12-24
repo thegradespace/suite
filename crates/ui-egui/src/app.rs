@@ -1694,19 +1694,12 @@ impl LauncherUi {
     fn apps_page_body(&mut self, ui: &mut egui::Ui, ids: &[&'static str]) {
         // Escape must run even when search/filter leaves no rows (grid/table skipped).
         self.clear_pin_drag_on_escape(ui);
-        let coming = self.coming_here();
-        if ids.is_empty() && coming.is_empty() {
+        if ids.is_empty() {
             crate::page_parts::empty(ui, tl!("No apps match"));
-        } else if ids.is_empty() {
-            self.coming_cards(ui, &coming);
         } else {
             match self.settings.view {
                 ViewMode::Grid => self.grid(ui, ids),
                 ViewMode::Table => self.table(ui, ids),
-            }
-            if !coming.is_empty() {
-                ui.add_space(24.0);
-                self.coming_cards(ui, &coming);
             }
         }
         ui.add_space(16.0);

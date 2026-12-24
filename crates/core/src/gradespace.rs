@@ -92,29 +92,13 @@ pub enum Side {
 }
 
 /// Which side the app `id` is on. Decided here, not in the catalog, so the catalog's format stays
-/// upstream's.
+/// upstream's. `filmcraft` is the video app's id in upstream's list, which the interface tests use.
 pub fn side(id: &str) -> Side {
     match id {
-        "video" | "audio" => Side::Creativity,
+        "video" | "filmcraft" | "audio" => Side::Creativity,
         _ => Side::Productivity,
     }
 }
-
-/// An app that is announced but not published yet: it is shown, marked "Coming soon", and
-/// nothing opens, installs or checks it. Remove its row when the app joins the catalog.
-pub struct ComingApp {
-    pub id: &'static str,
-    pub name: &'static str,
-    /// What its card on the Home page will start ("New video").
-    pub start: &'static str,
-    pub tagline: &'static str,
-    /// Its colour, for the stand-in drawn where its icon will go.
-    pub color: [u8; 3],
-}
-
-/// The apps on their way, in the order they are shown.
-pub const COMING: &[ComingApp] =
-    &[ComingApp { id: "video", name: "Gradespace Video", start: "New video", tagline: "Video editing, effects, colour and sound", color: [11, 114, 133] }];
 
 /// The bundle id of an app whose catalog entry does not name one: `com.gradespace.<id>`.
 pub fn default_bundle_id(id: &str) -> String {

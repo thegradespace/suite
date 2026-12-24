@@ -38,6 +38,14 @@ fn new_label(tool: Tool) -> &'static str {
     }
 }
 
+/// What a creative app's card on the Create row says it starts.
+fn create_label(id: &str, name: &'static str) -> &'static str {
+    match id {
+        "video" | "filmcraft" => tl!("New video"),
+        _ => name,
+    }
+}
+
 /// The app's name when the catalog doesn't list it.
 fn fallback_name(tool: Tool) -> &'static str {
     match tool {
@@ -144,12 +152,11 @@ impl LauncherUi {
         }
     }
 
-    /// The creative side's row: a card for each creative app. Until one is published its card
-    /// says it is coming and does nothing.
+    /// The creative side's row: a card for each creative app in the catalog.
     fn create_row(&mut self, ui: &mut Ui) {
-        use artcraft_launcher_core::gradespace::{COMING, Side, side};
-        let coming: Vec<_> = COMING.iter().filter(|app| side(app.id) == Side::Creativity).collect();
-        if coming.is_empty() {
+        use artcraft_launcher_core::gradespace::{Side, side};
+        let apps: Vec<_> = self.entries.iter().map(|e| (e.app.id, e.app.name)).filter(|(id, _)| side(id) == Side::Creativity).collect();
+        if apps.is_empty() {
             return;
         }
         let t = Tokens::get(ui.ctx());
@@ -160,20 +167,21 @@ impl LauncherUi {
         let cols = if width >= 720.0 { 4 } else { 2 };
         let card_w = (width - gap * (cols as f32 - 1.0)) / cols as f32;
         let card_h = 118.0;
-        let rows = coming.len().div_ceil(cols);
+        let rows = apps.len().div_ceil(cols);
         let (area, _) = ui.allocate_exact_size(vec2(width, rows as f32 * card_h + (rows as f32 - 1.0) * gap), Sense::hover());
-        for (at, app) in coming.iter().enumerate() {
+        for (at, (id, name)) in apps.into_iter().enumerate() {
             let min = area.min + vec2((at % cols) as f32 * (card_w + gap), (at / cols) as f32 * (card_h + gap));
-            crate::sides::coming_card(ui, Rect::from_min_size(min, vec2(card_w, card_h)), app, app.start, app.name);
+            if self.start_card(ui, Rect::from_min_size(min, vec2(card_w, card_h)), id, name, create_label(id, name)) {
+                self.act(UiAction::Launch(id.to_owned()));
+            }
         }
     }
 
-    fn new_card(&mut self, ui: &mut Ui, rect: Rect, tool: Tool, host: &mut dyn crate::Host) {
+    /// A card that starts something in the app `id`: its icon, `label` and the app's name, or that
+    /// it isn't installed. True when it was clicked.
+    fn start_card(&mut self, ui: &mut Ui, rect: Rect, id: &str, name: &str, label: &str) -> bool {
         let t = Tokens::get(ui.ctx());
-        let id = self.home_app(tool);
-        let name = self.home_app_name(tool);
         let installed = self.is_installed(id);
-        let label = new_label(tool);
         let detail = if installed { name.to_owned() } else { fmt(tl!("{app} isn't installed on this computer"), &[("app", name)]) };
         // Not installed: still reachable by keyboard, so the reason can be heard, but not a button
         // that does anything.
@@ -205,15 +213,22 @@ impl LauncherUi {
         if response.has_focus() {
             widgets::paint_focus_ring(ui, rect, &t);
         }
-        if response.clicked() {
-            match tool {
-                Tool::Pdf => {
-                    if let Some(path) = host.pick_file(tl!("Open a PDF"), &["pdf"]) {
-                        self.act(UiAction::OpenFile { app: Some(id.to_owned()), path });
-                    }
+        response.clicked()
+    }
+
+    fn new_card(&mut self, ui: &mut Ui, rect: Rect, tool: Tool, host: &mut dyn crate::Host) {
+        let id = self.home_app(tool);
+        let name = self.home_app_name(tool);
+        if !self.start_card(ui, rect, id, name, new_label(tool)) {
+            return;
+        }
+        match tool {
+            Tool::Pdf => {
+                if let Some(path) = host.pick_file(tl!("Open a PDF"), &["pdf"]) {
+                    self.act(UiAction::OpenFile { app: Some(id.to_owned()), path });
                 }
-                _ => self.act(UiAction::Launch(id.to_owned())),
             }
+            _ => self.act(UiAction::Launch(id.to_owned())),
         }
     }
 

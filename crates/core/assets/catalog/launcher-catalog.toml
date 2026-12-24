@@ -95,3 +95,26 @@ icon_sha256 = "506a16730ea15d73de75601d0c171fc18000a0d51406510ba81219229dbee373"
 headline = "Read, fill in, sign and tidy up PDFs."
 about = "Gradespace PDF opens PDFs to read, fill in, sign and organise.\n\nIt runs on your computer and works without an internet connection."
 platforms = "macOS, Windows, Linux"
+
+[[apps]]
+id = "video"
+name = "Gradespace Video"
+tagline = "Video editing, effects, colour and sound"
+color = [11, 114, 133]
+ink_light = [10, 102, 119]
+ink_dark = [102, 204, 222]
+repo = "thegradespace/video"
+kind = "official"
+publisher = "Gradespace Ltd"
+bundle = "com.gradespace.video"
+site = "https://thegradespace.com"
+mac_team = "N8867HXWJ8"
+mac_bundle_name = "Gradespace Video"
+desktop_categories = ["AudioVideo", "Video"]
+startup_wm_class = "com.gradespace.video"
+icon_url = "https://thegradespace.com/suite/app-icons/video-57ec8cf07a7c756487a8c0d7036e5867977bb48a59179001e4e98795d6dcda4e.png"
+icon_sha256 = "57ec8cf07a7c756487a8c0d7036e5867977bb48a59179001e4e98795d6dcda4e"
+[apps.details]
+headline = "Cut, colour and finish videos."
+about = "Gradespace Video edits video: cutting, titles, effects, colour and sound.\n\nEditing runs on your computer. Making clips, music and voices uses online services with your own keys."
+platforms = "macOS, Windows, Linux"

@@ -9381,41 +9381,56 @@ fn gradespace_has_a_work_and_a_create_side_on_home_and_on_the_apps_page() {
         assert!(gs.h.query_all_by_label(label).next().is_some(), "Home has no {label} row");
     }
     assert!(gs.h.query_by_label("Start something new").is_none());
-    // Video is announced, not published: its card says so and is no button.
+    // The video app isn't on this computer: its card says so and is no button.
     let video = gs.h.get_by_label_contains("New video");
-    let spoken = video.accesskit_node().label().unwrap_or_default();
-    assert!(spoken.contains("Gradespace Video") && spoken.contains("Coming soon"), "{spoken}");
+    assert!(video.accesskit_node().label().unwrap_or_default().contains("isn't installed on this computer"));
     assert!(video.accesskit_node().is_disabled());
     video.click();
     gs.h.run_steps(2);
     assert!(!gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { .. })), "{:?}", gs.sent.borrow());
+
+    // Its repository answers with no release, and it is installed: the card opens it.
+    let app = artcraft_launcher_core::CraftApp::by_id("filmcraft").unwrap();
+    let copy = Installed {
+        version: version::parse("0.21.102"),
+        source: InstallSource::MacApp,
+        location: format!("/Applications/{}.app", app.name),
+        package: None,
+        externally_managed: false,
+        origin: None,
+        installation: None,
+    };
+    gs.events.borrow_mut().push(Event::Latest { app: "filmcraft".into(), latest: LatestRelease::None, from: Origin::GitHub });
+    gs.h.run_steps(3);
+    gs.events.borrow_mut().push(Event::Detected { app: "filmcraft".into(), installed: Some(copy) });
+    gs.h.run_steps(3);
+    let video = gs.h.get_by_label_contains("New video");
+    assert!(!video.accesskit_node().is_disabled());
+    video.click();
+    gs.h.run_steps(3);
+    assert!(gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { app, .. } if app == "filmcraft")), "{:?}", gs.sent.borrow());
     snapshot(&mut gs.h, "gradespace-home-two-sides-light");
 
-    // Apps: Productivity first, with the office apps and nothing that is still coming. (These
-    // tests run on upstream's app list, whose ids differ from ours and are all on this side.)
+    // Apps: Productivity first, with the office apps and no creative one.
     gs.launcher().set_page(artcraft_launcher_ui_egui::Page::Apps);
     gs.h.run_steps(3);
     let shown = |gs: &mut Gs| gs.launcher().visible_ids_for_test();
     let office = ["wordcraft", "gridcraft", "deckcraft", "pdfcraft"];
     assert!(office.iter().all(|id| shown(&mut gs).contains(id)), "{:?}", shown(&mut gs));
-    assert!(gs.h.query_by_label_contains("Gradespace Video").is_none());
+    assert!(!shown(&mut gs).contains(&"filmcraft"));
     snapshot(&mut gs.h, "gradespace-apps-productivity-light");
 
-    // Creativity: no app is published yet, so it shows what is on the way and no "No apps match".
+    // Creativity: the video app, installed, with a way to open it and nothing marked as coming.
     gs.h.get_by_label("Creativity").click();
     gs.h.run_steps(3);
-    assert!(shown(&mut gs).is_empty(), "{:?}", shown(&mut gs));
-    assert!(gs.h.query_by_label("No apps match").is_none());
-    gs.h.get_by_label("On the way");
-    let video = gs.h.get_by_label_contains("Gradespace Video");
-    assert!(video.accesskit_node().label().unwrap_or_default().contains("Coming soon"));
+    assert_eq!(shown(&mut gs), ["filmcraft"]);
+    assert!(gs.h.query_all_by_label_contains("Coming soon").next().is_none());
     snapshot(&mut gs.h, "gradespace-apps-creativity-light");
 
-    // A search looks on both sides, and leaves out what cannot be opened yet.
+    // A search looks on both sides.
     gs.launcher().set_search_for_test("a");
     gs.h.run_steps(3);
-    assert!(!shown(&mut gs).is_empty(), "a search from Creativity finds the office apps");
-    assert!(gs.h.query_by_label("On the way").is_none());
+    assert!(shown(&mut gs).contains(&"wordcraft"), "a search from Creativity finds the office apps");
     gs.launcher().set_search_for_test("");
     gs.h.get_by_label("Productivity").click();
     gs.h.run_steps(3);

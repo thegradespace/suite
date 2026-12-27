@@ -129,7 +129,8 @@ cp "$WORK/bin/$PKG" "$APP/Contents/MacOS/$APP_NAME"
 # Beside the launcher, where Settings › AI agents looks for it (agents::locate_gateway).
 cp "$WORK/bin/$GATEWAY_BIN" "$APP/Contents/MacOS/$GATEWAY_BIN"
 cp "$ROOT/assets/app-icon/$PKG.icns" "$APP/Contents/Resources/$APP_NAME.icns"
-cp "$ROOT/NOTICE" "$APP/Contents/Resources/"
+# Every licence the app must carry, in one folder: ours, and that of each package built into it.
+python3 "$ROOT/scripts/gs-licences.py" "$PKG,$GATEWAY_PKG" "$APP/Contents/Resources/Licences"
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$SHORT_VERSION/g" \
   -e "s/@BUILD_SHA@/${ARTCRAFT_LAUNCHER_BUILD_SHA:-unknown}/g" \
   "$HERE/Info.plist.in" >"$APP/Contents/Info.plist"

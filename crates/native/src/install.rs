@@ -256,7 +256,9 @@ fn install_at_with_profile(
     let destination = destination(app, kind, existing, previous, job.install_locations)?;
     #[cfg(windows)]
     let destination = msi_update_folder(app, kind, existing, destination);
-    if let Some(inst) = existing
+    // On a Mac the update is fetched and then waits for the app to be quit ([`until_closed`]).
+    if !cfg!(target_os = "macos")
+        && let Some(inst) = existing
         && inst.source.launcher_can_update()
         && process::is_running(Path::new(&inst.location))
     {
@@ -300,6 +302,11 @@ fn install_at_with_profile(
     } else {
         None
     };
+    #[cfg(target_os = "macos")]
+    if kind == PackageKind::Dmg {
+        let folder = existing.map(|i| PathBuf::from(&i.location)).or_else(|| destination.clone()).or_else(macos::default_applications_dir);
+        room_for(app, asset, job.paths, folder.as_deref(), existing.is_some(), |path| crate::storage::disk_space(path).map(|(free, _)| free))?;
+    }
     // One turn to download covers everything this install fetches, and ends when the files are here.
     #[cfg_attr(not(windows), allow(unused_variables))]
     let (rollback, file, sha256) = {
@@ -418,6 +425,12 @@ fn install_at_with_profile(
         })
         .map_err(|e| if e == CANCELLED { INSTALL_CANCELLED.to_string() } else { e });
     }
+    // Before the disk image is opened; asked again right before the swap.
+    #[cfg(target_os = "macos")]
+    if let Some(inst) = existing.filter(|i| kind == PackageKind::Dmg && i.source.launcher_can_update()) {
+        until_closed(Path::new(&inst.location), job.stop, &mut *job.phase, process::is_running, OPEN_APP_CHECK)
+            .map_err(|e| if e == CANCELLED { INSTALL_CANCELLED.to_string() } else { e })?;
+    }
     let result = match kind {
         // No team to check the signature against: refuse rather than install it unchecked.
         #[cfg(target_os = "macos")]
@@ -425,7 +438,7 @@ fn install_at_with_profile(
             Err("ArtCraft Launcher has no macOS signing team recorded for this app, so it wasn't installed here".into())
         }
         #[cfg(target_os = "macos")]
-        PackageKind::Dmg => macos::install_dmg(
+        PackageKind::Dmg => macos::install_dmg_when_closed(
             app,
             &file,
             existing,
@@ -433,6 +446,7 @@ fn install_at_with_profile(
             job.replace.then_some(job.approved_path).flatten(),
             job.paths,
             &macos::Expect::release(app, release),
+            &mut |path| until_closed(path, job.stop, &mut *job.phase, process::is_running, OPEN_APP_CHECK),
         )
         .map(|path| Some(record(&version, kind, path, Vec::new(), false))),
         #[cfg(windows)]
@@ -795,6 +809,72 @@ fn msi_scope_arguments(scope: Option<MsiScope>) -> Vec<&'static str> {
 }
 
 /// Where `asset` is downloaded to (and its partial file kept while unfinished).
+/// How often an install that waits for its app to be quit looks again.
+#[cfg(target_os = "macos")]
+const OPEN_APP_CHECK: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// Returns once the app at `path` is not running, saying so while it waits. An app that is open is
+/// never replaced: it would go on using files that are no longer there. `stop` ends the wait.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn until_closed(
+    path: &Path,
+    stop: &Stop,
+    phase: &mut dyn FnMut(JobPhase),
+    running: impl Fn(&Path) -> bool,
+    every: std::time::Duration,
+) -> Result<(), String> {
+    if !running(path) {
+        return Ok(());
+    }
+    log::info!("{} is open: its update waits until it is quit", path.display());
+    phase(JobPhase::AppOpen);
+    while running(path) {
+        stop.check()?;
+        std::thread::sleep(every);
+    }
+    stop.check()?;
+    phase(JobPhase::Installing);
+    Ok(())
+}
+
+/// Room kept free beside what an install needs.
+const SPARE_ROOM: u64 = 100_000_000;
+
+/// Refuses an install that would not fit, before anything is downloaded. The app takes about two
+/// and a half times its disk image once it is copied out (measured on our five apps: 1.6 to 2.2).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn room_for(
+    app: &CraftApp,
+    asset: &Asset,
+    paths: &Paths,
+    folder: Option<&Path>,
+    update: bool,
+    free: impl Fn(&Path) -> Option<u64>,
+) -> Result<(), String> {
+    if asset.size == 0 {
+        return Ok(());
+    }
+    let download = download_path(paths, asset);
+    let here = if crate::http::finished(&download, asset.size) { asset.size } else { crate::http::partial_bytes(&download, asset.size).unwrap_or(0) };
+    let needs = asset.size.saturating_sub(here) + asset.size / 2 * 5 + SPARE_ROOM;
+    let Some(room) = [Some(paths.cache.as_path()), folder].into_iter().flatten().filter_map(free).min() else { return Ok(()) };
+    if room >= needs {
+        return Ok(());
+    }
+    let kept = if update { " and your current version still works" } else { "" };
+    Err(format!(
+        "{} needs {} and this computer has {} free. Nothing was downloaded{kept}. Free up some space, then try again.",
+        app.name,
+        size_text(needs),
+        size_text(room)
+    ))
+}
+
+/// A size as people read it: "400 MB", "1.2 GB".
+fn size_text(bytes: u64) -> String {
+    if bytes >= 1_000_000_000 { format!("{:.1} GB", bytes as f64 / 1e9) } else { format!("{} MB", bytes / 1_000_000) }
+}
+
 pub fn download_path(paths: &Paths, asset: &Asset) -> PathBuf {
     paths.downloads().join(&asset.name)
 }
@@ -2392,6 +2472,22 @@ pub mod macos {
         paths: &Paths,
         expect: &Expect<'_>,
     ) -> Result<PathBuf, String> {
+        install_dmg_when_closed(app, dmg, existing, destination, approved_replace, paths, expect, &mut |_| Ok(()))
+    }
+
+    /// [`install_dmg`], asking `closed` right before the installed copy is replaced: it returns
+    /// once that copy is not running, or an error that ends the install and leaves it alone.
+    #[allow(clippy::too_many_arguments)]
+    pub fn install_dmg_when_closed(
+        app: &CraftApp,
+        dmg: &Path,
+        existing: Option<&Installed>,
+        destination: Option<&Path>,
+        approved_replace: Option<&Path>,
+        paths: &Paths,
+        expect: &Expect<'_>,
+        closed: &mut dyn FnMut(&Path) -> Result<(), String>,
+    ) -> Result<PathBuf, String> {
         // A new, empty mount point for every install. A fixed one can still hold an image from an
         // attach that was interrupted or timed out, and hdiutil won't mount another over it.
         let attempt = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or_default();
@@ -2430,7 +2526,7 @@ pub mod macos {
             let _ = std::fs::remove_dir(&mount);
             return Err(format!("couldn't open the disk image: {reason}"));
         }
-        let result = copy_app(app, &mount, existing, destination, approved_replace, expect);
+        let result = copy_app(app, &mount, existing, destination, approved_replace, expect, closed);
         let _ = detach(&mount);
         let _ = std::fs::remove_dir(&mount);
         result
@@ -2444,6 +2540,7 @@ pub mod macos {
         destination: Option<&Path>,
         approved_replace: Option<&Path>,
         expect: &Expect<'_>,
+        closed: &mut dyn FnMut(&Path) -> Result<(), String>,
     ) -> Result<PathBuf, String> {
         let (src, bundle) = app
             .mac_bundle_names()
@@ -2475,13 +2572,24 @@ pub mod macos {
         // behind, or `codesign --verify --strict` rejects the bundle as carrying "detritus". A
         // bundle's signature lives in its files, not in extended attributes.
         process::run(DITTO, &["--norsrc", "--noextattr", "--noacl", src_s, staged_s], Duration::from_secs(600))
-            .map_err(|reason| format!("couldn't copy the app: {reason}"))?;
+            .map_err(|reason| disk_filled(&dir).unwrap_or_else(|| format!("couldn't copy the app: {reason}")))?;
+        // A full disk can cut the copy short without the tool failing. Said here, because the
+        // signature check would otherwise report a damaged app.
+        if let Some(full) = disk_filled(&dir) {
+            return Err(full);
+        }
         if !std::fs::symlink_metadata(&staged).is_ok_and(|m| m.is_dir()) {
             return Err("the copied app is not an app directory".into());
         }
         let found = crate::detect::macos::read_bundle(app, &staged).ok_or("the copied app is incomplete")?;
-        check_and_swap(app, &staged, &dest, &found, expect, process::run_with_output)?;
+        check_and_swap_when_closed(app, &staged, &dest, &found, expect, process::run_with_output, closed)?;
         Ok(dest)
+    }
+
+    /// What to say when the disk that holds `folder` has no room left.
+    fn disk_filled(folder: &Path) -> Option<String> {
+        let (free, _) = crate::storage::disk_space(folder)?;
+        (free < 5_000_000).then(|| "This computer's disk is full, so the app wasn't installed. Free up some space, then try again.".to_owned())
     }
 
     /// Unsigned fixtures are allowed only in test builds, never in production installs.
@@ -2493,6 +2601,7 @@ pub mod macos {
     }
 
     /// Every check must succeed before the old copy or its record can be changed.
+    #[cfg(test)]
     pub(super) fn check_and_swap(
         app: &CraftApp,
         bundle: &Path,
@@ -2500,6 +2609,18 @@ pub mod macos {
         found: &Installed,
         expect: &Expect<'_>,
         run: impl FnMut(&str, &[&str], Duration) -> Result<process::RunOutput, String>,
+    ) -> Result<(), String> {
+        check_and_swap_when_closed(app, bundle, destination, found, expect, run, &mut |_| Ok(()))
+    }
+
+    fn check_and_swap_when_closed(
+        app: &CraftApp,
+        bundle: &Path,
+        destination: &Path,
+        found: &Installed,
+        expect: &Expect<'_>,
+        run: impl FnMut(&str, &[&str], Duration) -> Result<process::RunOutput, String>,
+        closed: &mut dyn FnMut(&Path) -> Result<(), String>,
     ) -> Result<(), String> {
         if let Some(team) = required_team(expect.team, cfg!(test))? {
             super::macos_verify::verify_with(app, bundle, team, run)?;
@@ -2509,6 +2630,8 @@ pub mod macos {
         {
             return Err(format!("the app inside isn't version {want}, so it wasn't installed"));
         }
+        // Asked last: the app may have been opened during the download or the checks.
+        closed(destination)?;
         swap_into_place(bundle, destination)
     }
 
@@ -5644,5 +5767,56 @@ mod shared_selection_cleanup_tests {
             .unwrap();
         assert_eq!(rec.kind, PackageKind::Flatpak);
         assert!(crate::nightly::load_pending_package_op(&paths, adapter).unwrap().is_none());
+    }
+}
+
+#[cfg(test)]
+mod gradespace_tests {
+    use std::cell::{Cell, RefCell};
+    use std::time::Duration;
+
+    use super::*;
+
+    #[test]
+    fn an_update_waits_until_its_app_is_quit() {
+        let looks = Cell::new(0);
+        let phases = RefCell::new(Vec::new());
+        let stop = Stop::default();
+        let open_for = |n: i32| {
+            looks.set(0);
+            phases.borrow_mut().clear();
+            let running = |_: &Path| {
+                looks.set(looks.get() + 1);
+                looks.get() <= n
+            };
+            until_closed(Path::new("/Applications/X.app"), &stop, &mut |p| phases.borrow_mut().push(p), running, Duration::from_millis(1))
+        };
+        assert_eq!(open_for(0), Ok(()));
+        assert!(phases.borrow().is_empty(), "nothing to wait for");
+        assert_eq!(open_for(3), Ok(()));
+        assert_eq!(*phases.borrow(), [JobPhase::AppOpen, JobPhase::Installing]);
+        stop.cancel();
+        assert_eq!(open_for(i32::MAX), Err(CANCELLED.to_string()), "Cancel ends the wait");
+    }
+
+    #[test]
+    fn an_install_that_would_not_fit_is_refused_before_it_downloads() {
+        let dir = tempfile::tempdir().unwrap();
+        let paths = Paths::under(dir.path());
+        let app = CraftApp::by_id("wordcraft").unwrap();
+        let asset = Asset { name: "wordcraft-1.0.0-macos-aarch64.dmg".into(), size: 100_000_000, ..Asset::default() };
+        let try_with = |free: u64, update: bool| room_for(app, &asset, &paths, Some(Path::new("/Applications")), update, |_| Some(free));
+        assert_eq!(try_with(450_000_000, true), Ok(()));
+        let refused = try_with(149_000_000, true).unwrap_err();
+        assert!(
+            refused.contains("needs 450 MB and this computer has 149 MB free. Nothing was downloaded and your current version still works."),
+            "{refused}"
+        );
+        assert!(!try_with(149_000_000, false).unwrap_err().contains("current version"));
+        // What is already here isn't asked for twice.
+        std::fs::create_dir_all(paths.downloads()).unwrap();
+        std::fs::File::create(download_path(&paths, &asset)).unwrap().set_len(asset.size).unwrap();
+        assert_eq!(try_with(350_000_000, true), Ok(()));
+        assert_eq!(size_text(1_250_000_000), "1.2 GB");
     }
 }

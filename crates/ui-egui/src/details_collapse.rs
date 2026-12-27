@@ -205,7 +205,7 @@ impl LauncherUi {
         let id = entry.app.id;
         let installed = status.is_installed();
         if let Some(p) = entry.paused.filter(|_| entry.job.is_none() && self.caps.manage_apps) {
-            let resume = if entry.interrupted { tl!("Retry") } else { tl!("Resume") };
+            let resume = tl!("Resume");
             if widgets::button(ui, resume, Kind::Secondary, 90.0).clicked() {
                 self.resume_app(id);
             }
@@ -224,7 +224,7 @@ impl LauncherUi {
         let phase = entry.job?;
         let downloading = matches!(phase, JobPhase::Downloading { .. } | JobPhase::Reconnecting { .. });
         // Waiting for a turn has not started the job, so it can still be called off.
-        let cancellable = downloading || matches!(phase, JobPhase::Queued | JobPhase::Waiting);
+        let cancellable = downloading || matches!(phase, JobPhase::Queued | JobPhase::Waiting | JobPhase::AppOpen);
         if downloading && widgets::button(ui, tl!("Pause"), Kind::Secondary, 90.0).on_hover_text(tl!("Pause download")).clicked() {
             self.act_command(Command::Pause { app: id.to_string() });
         }
@@ -247,6 +247,7 @@ impl LauncherUi {
             JobPhase::Verifying => tl!("Verifying checksum…").to_owned(),
             JobPhase::Queued => tl!("Waiting for another download…").to_owned(),
             JobPhase::Waiting => tl!("Waiting for another app…").to_owned(),
+            JobPhase::AppOpen => crate::views::app_open_text(entry.app.name),
             JobPhase::Installing => tl!("Installing…").to_owned(),
             JobPhase::Removing => tl!("Removing…").to_owned(),
             JobPhase::Moving => tl!("Moving…").to_owned(),

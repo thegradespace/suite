@@ -1220,9 +1220,9 @@ fn a_connection_caused_pause_keeps_the_agreed_version() {
     h.run_steps(6);
     h.get_by_label_contains("the connection keeps dropping");
     sent.borrow_mut().clear();
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Retry").scroll_to_me();
+    h.query_all_by_label_contains("Resume download").next().unwrap().scroll_to_me();
     h.run_steps(3);
-    h.get_by_role_and_label(egui::accesskit::Role::Button, "Retry").click();
+    h.query_all_by_label_contains("Resume download").next().unwrap().click();
     h.run_steps(3);
     assert!(installs(&sent).contains(&agreed), "{:?}", sent.borrow());
     assert!(!installs(&sent).contains(&Command::Install { app: "photocraft".into() }), "{:?}", sent.borrow());
@@ -2282,7 +2282,7 @@ fn a_narrow_toolbar_names_its_controls_and_passes_strict_accessibility() {
     h.get_by_role_and_label(egui::accesskit::Role::TextInput, "Search apps");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Check for updates");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "Settings");
-    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort");
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort");
     h.get_by_role_and_label(egui::accesskit::Role::Button, "More actions for PhotoCraft");
     let unnamed = h.unnamed_widgets();
     assert!(unnamed.is_empty(), "narrow toolbar has unnamed input widgets: {unnamed:?}");
@@ -3250,7 +3250,7 @@ fn every_table_column_sorts_both_ways() {
     assert!(h.query_by_label("Status").is_none());
     assert!(h.query_by_label("Installed").is_none());
     assert!(h.query_by_label("Not installed").is_none());
-    assert!(h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").is_none());
+    assert!(h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").is_none());
     for (label, key) in [("App", SortKey::Name), ("Description", SortKey::Description), ("Publisher", SortKey::Publisher)] {
         h.get_by_role_and_label(egui::accesskit::Role::Button, label).click();
         h.run_steps(4);
@@ -4539,7 +4539,8 @@ fn card_sort_sits_beside_the_origin_tabs_and_table_sort_is_in_the_headers() {
         h.set_size(egui::vec2(1600.0, 900.0));
         h.run_steps(8);
         let community = h.get_by_label("Community").rect();
-        let sorts: Vec<egui::Rect> = h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").map(|n| n.rect()).collect();
+        let sorts: Vec<egui::Rect> =
+            h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").map(|n| n.rect()).collect();
         if view == ViewMode::Table {
             assert!(sorts.is_empty(), "table sorting is in its headers");
             h.get_by_role_and_label(egui::accesskit::Role::Button, "App");
@@ -4563,7 +4564,7 @@ fn a_wide_toolbar_with_hidden_apps_has_only_one_sort_and_update_all() {
         h.run_steps(4);
         h.get_by_label("Hidden Apps 1");
         assert_eq!(
-            h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").count(),
+            h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").count(),
             usize::from(view == ViewMode::Grid),
             "{view:?}: the table uses headers"
         );
@@ -5304,7 +5305,7 @@ fn toolbar_keeps_navigation_refresh_search_and_view_on_one_unclipped_row() {
         let refresh = h.get_by_label("Check for updates").rect();
         let search = h.query_all_by_role(egui::accesskit::Role::TextInput).next().unwrap().rect();
         let view = h.get_by_label("View").rect();
-        let sort = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").rect();
+        let sort = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").rect();
         assert!(refresh.top() >= 62.0, "{width}: refresh belongs below the 62px header: {refresh:?}");
         assert!((refresh.center().y - view.center().y).abs() < 2.0, "{width}: refresh and view must share the toolbar row");
         assert!(refresh.right() <= view.left() + 1.0, "{width}: refresh overlaps view: {refresh:?}, {view:?}");
@@ -5711,7 +5712,7 @@ fn download_size_preview_uses_the_managed_plan_or_manual_platform_formats() {
         fn now(&self) -> i64 {
             self.0.now()
         }
-        fn download_size(&self, app: &str) -> Option<(PackageKind, u64)> {
+        fn download_size(&self, app: &str) -> Option<(artcraft_launcher_core::PackageKind, u64)> {
             (app == "photocraft").then_some(self.1).flatten()
         }
     }
@@ -6048,9 +6049,9 @@ fn the_sort_offers_name_both_ways_recently_updated_and_frequently_used() {
     use artcraft_launcher_ui_egui::settings::SortKey;
     let (mut h, _) = harness(ViewMode::Grid, egui::Theme::Dark, true);
     h.run_steps(6);
-    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").click();
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").click();
     h.run_steps(3);
-    for label in ["Name (A–Z)", "Name (Z–A)", "Recently updated", "Frequently used", "Not installed", "Installed"] {
+    for label in ["Name (A–Z)", "Name (Z–A)", "Recently updated", "Frequently used", "Not installed first", "Installed first"] {
         h.get_by_label(label);
     }
     h.get_by_label("Name (Z–A)").click();
@@ -6083,10 +6084,10 @@ fn the_sort_puts_either_group_first_in_one_list() {
         h.set_size(egui::vec2(1600.0, 1400.0));
         h.run_steps(6);
         if view == ViewMode::Grid {
-            let sort = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort");
-            assert_eq!(sort.value().as_deref(), Some("Installed"), "{view:?}: the order is the value, Installed until one is chosen");
+            let sort = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort");
+            assert_eq!(sort.value().as_deref(), Some("Installed first"), "{view:?}: the order is the value, Installed first until one is chosen");
         } else {
-            assert!(h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").is_none());
+            assert!(h.query_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").is_none());
         }
         let ui = h.state().as_ref().unwrap();
         let first = ui.visible_ids_for_test()[0];
@@ -6105,7 +6106,7 @@ fn the_sort_puts_either_group_first_in_one_list() {
             assert_eq!(switch, 1, "{view:?}: one group, then the other: {ids:?}");
             assert_eq!(installed[0], !not_first, "{view:?}: the chosen group leads: {ids:?}");
             if view == ViewMode::Grid {
-                let order = if not_first { "Not installed" } else { "Installed" };
+                let order = if not_first { "Not installed first" } else { "Installed first" };
                 let name = format!("{order}, Sort");
                 let value = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, &name).value();
                 assert_eq!(value.as_deref(), Some(order));
@@ -7953,7 +7954,7 @@ fn at_scroll_zero_the_first_row_starts_whole_below_the_toolbar() {
                 let toolbar = ["All apps", "Community"]
                     .iter()
                     .map(|l| h.get_by_label(l).rect())
-                    .chain(h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").map(|n| n.rect()))
+                    .chain(h.query_all_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").map(|n| n.rect()))
                     .fold(egui::Rect::NOTHING, |a, b| a.union(b));
                 snapshot(&mut h, &format!("first-row-{scale}-{view:?}-{}", tab.replace(' ', "-")));
                 // The catalog's shapes are the ones clipped below the toolbar's top; the toolbar's
@@ -8056,7 +8057,7 @@ fn hidden_installed_apps_can_be_sorted_in_grid_and_table() {
         settings.filter = Filter::Hidden;
         h.run_steps(4);
         if view == ViewMode::Grid {
-            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").click();
+            h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").click();
             h.run_steps(3);
             h.get_by_label("Frequently used").click();
             h.run_steps(3);
@@ -8372,7 +8373,7 @@ fn the_card_order_is_locked_until_the_lock_beside_sort_is_opened() {
     h.run_steps(6);
     assert!(drag_marks(&h).is_empty(), "a locked order shows no drag marks");
     let lock = h.get_by_label("Unlock card order").rect();
-    let sort = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed, Sort").rect();
+    let sort = h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Installed first, Sort").rect();
     assert!((lock.left() - sort.right()).abs() <= 2.0 && (lock.center().y - sort.center().y).abs() <= 1.0, "joined to Sort: {sort:?} / {lock:?}");
     h.get_by_label("Unlock card order").click();
     h.run_steps(3);
@@ -8996,7 +8997,7 @@ impl Backend for GsFake {
         std::mem::take(&mut self.events.borrow_mut())
     }
     fn capabilities(&self) -> Capabilities {
-        Capabilities { manage_apps: true, reveal_label: "Show in Finder", self_update: false, desktop_shortcuts: false }
+        Capabilities { manage_apps: true, reveal_label: "Show in Finder", self_update: true, desktop_shortcuts: false }
     }
     fn platform(&self) -> Option<Platform> {
         Some(Platform { os: Os::MacOs, arch: Arch::Arm64 })
@@ -9004,11 +9005,19 @@ impl Backend for GsFake {
     fn now(&self) -> i64 {
         NOW
     }
+    fn download_size(&self, app: &str) -> Option<(artcraft_launcher_core::PackageKind, u64)> {
+        let size = if app == "gridcraft" { 71_000_000 } else { 122_000_000 };
+        Some((artcraft_launcher_core::PackageKind::Dmg, size))
+    }
 }
 
 /// A host whose file chooser answers with `pick`.
 struct GsHost(Rc<RefCell<Option<String>>>);
 impl Host for GsHost {
+    fn open_outside(&mut self, target: &str) -> Result<(), String> {
+        *self.0.borrow_mut() = Some(target.to_owned());
+        Ok(())
+    }
     fn pick_file(&mut self, _title: &str, _types: &[&str]) -> Option<String> {
         self.0.borrow_mut().take()
     }
@@ -9112,12 +9121,11 @@ fn gradespace_opens_on_home_and_its_new_buttons_open_only_installed_apps() {
     gs.h.get_by_label_contains("New document").click();
     gs.h.run_steps(2);
     assert!(gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { app, .. } if app == "wordcraft")), "{:?}", gs.sent.borrow());
-    // Sheets isn't installed: the card says so and is no button.
-    let sheets = gs.h.get_by_label_contains("New spreadsheet");
-    assert!(sheets.accesskit_node().label().unwrap_or_default().contains("isn't installed on this computer"));
-    assert!(sheets.accesskit_node().is_disabled());
-    sheets.click();
+    // Sheets isn't installed: its card installs it and doesn't offer to start anything.
+    assert!(gs.h.query_by_label_contains("New spreadsheet").is_none());
+    gs.h.get_by_label_contains("Install GridCraft").click();
     gs.h.run_steps(2);
+    assert!(gs.sent.borrow().contains(&Command::Install { app: "gridcraft".into() }), "{:?}", gs.sent.borrow());
     assert!(!gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { app, .. } if app == "gridcraft")));
 }
 
@@ -9381,13 +9389,9 @@ fn gradespace_has_a_work_and_a_create_side_on_home_and_on_the_apps_page() {
         assert!(gs.h.query_all_by_label(label).next().is_some(), "Home has no {label} row");
     }
     assert!(gs.h.query_by_label("Start something new").is_none());
-    // The video app isn't on this computer: its card says so and is no button.
-    let video = gs.h.get_by_label_contains("New video");
-    assert!(video.accesskit_node().label().unwrap_or_default().contains("isn't installed on this computer"));
-    assert!(video.accesskit_node().is_disabled());
-    video.click();
-    gs.h.run_steps(2);
-    assert!(!gs.sent.borrow().iter().any(|c| matches!(c, Command::Launch { .. })), "{:?}", gs.sent.borrow());
+    // The video app isn't on this computer: its card doesn't offer to start one.
+    assert!(gs.h.query_by_label_contains("New video").is_none());
+    assert!(gs.h.query_by_label("Edit films. Early preview").is_some());
 
     // Its repository answers with no release, and it is installed: the card opens it.
     let app = artcraft_launcher_core::CraftApp::by_id("filmcraft").unwrap();
@@ -9435,4 +9439,106 @@ fn gradespace_has_a_work_and_a_create_side_on_home_and_on_the_apps_page() {
     gs.h.get_by_label("Productivity").click();
     gs.h.run_steps(3);
     assert!(office.iter().all(|id| shown(&mut gs).contains(id)));
+}
+
+/// Settings > Help and privacy says how to get help, what goes online and whose work is inside,
+/// and its email button opens the mail program, not the browser.
+#[test]
+fn gradespace_help_and_privacy_is_in_settings() {
+    for (theme, name) in [(egui::Theme::Light, "light"), (egui::Theme::Dark, "dark")] {
+        let mut gs = gradespace(Settings::default());
+        gs.h.ctx.set_theme(theme);
+        gs.h.get_by_label("Settings").click();
+        gs.h.run_steps(4);
+        gs.h.get_by_label("Help and privacy").click();
+        gs.h.run_steps(4);
+        for card in ["Get help", "Privacy", "Licences", "What's new"] {
+            assert!(gs.h.query_by_label(card).is_some(), "no {card} card");
+        }
+        assert!(gs.h.query_by_label_contains("based on ArtCraft Launcher").is_some(), "upstream is credited by name");
+        gs.h.get_by_label("Email support").click();
+        gs.h.run_steps(2);
+        assert_eq!(gs.pick.borrow_mut().take().as_deref(), Some("mailto:support@thegradespace.com"));
+        snapshot(&mut gs.h, &format!("gradespace-help-{name}"));
+        gs.h.set_size(egui::vec2(720.0, 700.0));
+        gs.h.run_steps(4);
+        snapshot(&mut gs.h, &format!("gradespace-help-small-{name}"));
+    }
+}
+
+/// The first time: nothing is installed, each card has Install and its size, and one button
+/// installs them all.
+#[test]
+fn gradespace_first_run_installs_from_the_home_cards() {
+    for (theme, name) in [(egui::Theme::Light, "light"), (egui::Theme::Dark, "dark")] {
+        let mut gs = gradespace(Settings::default());
+        gs.h.ctx.set_theme(theme);
+        for id in ["wordcraft", "pdfcraft"] {
+            gs.events.borrow_mut().push(Event::Detected { app: id.into(), installed: None });
+        }
+        gs.events.borrow_mut().push(Event::JobFinished { app: "deckcraft".into(), result: Err("cancelled".into()) });
+        gs.events.borrow_mut().push(Event::Detected { app: "filmcraft".into(), installed: None });
+        gs.events.borrow_mut().push(Event::Latest {
+            app: "filmcraft".into(),
+            latest: LatestRelease::Found(release("filmcraft", "9.9.9", NOW - 600)),
+            from: Origin::GitHub,
+        });
+        gs.h.run_steps(6);
+        assert_eq!(gs.h.query_all_by_label_contains("Install ").count(), 6, "five apps and Install all");
+        assert!(gs.h.query_by_label("Pick what you need. Everything is free, with no account.").is_some());
+        snapshot(&mut gs.h, &format!("gradespace-first-run-{name}"));
+        gs.h.get_by_label_contains("Install all, ").click();
+        gs.h.run_steps(2);
+        let all = Command::InstallAll { apps: ["wordcraft", "gridcraft", "deckcraft", "pdfcraft", "filmcraft"].map(String::from).to_vec() };
+        assert!(gs.sent.borrow().contains(&all), "{:?}", gs.sent.borrow());
+
+        // One downloading, one waiting, one that failed, one that can't be checked.
+        for (id, phase) in [("wordcraft", JobPhase::Downloading { done: 40_000_000, total: 188_000_000 }), ("gridcraft", JobPhase::Queued)] {
+            gs.events.borrow_mut().push(Event::Progress { app: id.into(), phase });
+        }
+        let why = "Slides needs 400 MB and this computer has 149 MB free. Nothing was downloaded. Free up some space, then try again.";
+        gs.events.borrow_mut().push(Event::JobFinished { app: "deckcraft".into(), result: Err(why.into()) });
+        gs.h.run_steps(4);
+        assert!(gs.h.query_all_by_label(why).next().is_some(), "the card keeps the reason");
+        assert!(gs.h.query_by_label_contains("Try again DeckCraft").is_some());
+        snapshot(&mut gs.h, &format!("gradespace-first-run-installing-{name}"));
+        gs.h.set_size(egui::vec2(700.0, 900.0));
+        gs.h.run_steps(4);
+        snapshot(&mut gs.h, &format!("gradespace-first-run-small-{name}"));
+    }
+}
+
+/// An update to an app that is open waits for it to be quit, and the card says so. A new version of
+/// the Suite is offered in a bar, not a dialog.
+#[test]
+fn gradespace_says_what_an_update_waits_for_and_offers_its_own_in_a_bar() {
+    for (theme, name) in [(egui::Theme::Light, "light"), (egui::Theme::Dark, "dark")] {
+        let mut gs = gradespace(Settings::default());
+        gs.h.ctx.set_theme(theme);
+        gs.events.borrow_mut().push(Event::Progress { app: "pdfcraft".into(), phase: JobPhase::AppOpen });
+        gs.events.borrow_mut().push(Event::LauncherUpdate(release("artcraft-launcher", "9.9.9", NOW - 600)));
+        gs.h.run_steps(6);
+        let card = gs.h.get_by_label_contains("Open a PDF");
+        assert!(card.accesskit_node().label().unwrap_or_default().contains("Ready. Installs when you quit PdfCraft"));
+        assert!(gs.h.query_by_label("Later").is_none(), "no dialog");
+        snapshot(&mut gs.h, &format!("gradespace-home-updates-{name}"));
+        gs.h.get_by_label("Update and reopen").click();
+        gs.h.run_steps(2);
+        assert!(gs.sent.borrow().contains(&Command::UpdateLauncher));
+    }
+}
+
+/// A check that reached nothing isn't "Checked just now".
+#[test]
+fn gradespace_says_when_a_check_reached_nothing() {
+    let mut gs = gradespace(Settings::default());
+    gs.launcher().set_page(artcraft_launcher_ui_egui::Page::Apps);
+    gs.events.borrow_mut().push(Event::CheckStarted);
+    for id in HOME_APPS {
+        gs.events.borrow_mut().push(Event::Latest { app: id.into(), latest: LatestRelease::Failed("offline".into()), from: Origin::GitHub });
+    }
+    gs.events.borrow_mut().push(Event::CheckFinished { at: NOW, source: Source::GitHubApi, rate_limited_until: None });
+    gs.h.run_steps(4);
+    assert!(gs.h.query_by_label_contains("Couldn't check for updates").is_some());
+    assert!(gs.h.query_by_label_contains("Checked just now").is_none());
 }

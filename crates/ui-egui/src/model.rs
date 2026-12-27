@@ -35,6 +35,8 @@ pub struct AppEntry {
     /// A download waiting to be resumed.
     pub paused: Option<PausedDownload>,
     pub interrupted: bool,
+    /// Why the last install or update of this app failed, until the next one starts.
+    pub(crate) failed: Option<String>,
     /// A finished download waiting for another try at installing it.
     pub ready: bool,
     /// The backend's word on whether an install of the latest release over the installed copy
@@ -47,7 +49,9 @@ pub struct AppEntry {
 impl AppEntry {
     pub fn transfer_state(&self) -> TransferState {
         match self.job {
-            Some(JobPhase::Installing | JobPhase::Verifying | JobPhase::Waiting | JobPhase::Removing | JobPhase::Moving) => TransferState::Installing,
+            Some(JobPhase::Installing | JobPhase::AppOpen | JobPhase::Verifying | JobPhase::Waiting | JobPhase::Removing | JobPhase::Moving) => {
+                TransferState::Installing
+            }
             Some(_) => TransferState::Downloading,
             None if self.interrupted => TransferState::Interrupted,
             None if self.paused.is_some() => TransferState::Paused,
@@ -76,6 +80,7 @@ impl AppEntry {
             origin: None,
             paused: None,
             interrupted: false,
+            failed: None,
             ready: false,
             installable: None,
         }

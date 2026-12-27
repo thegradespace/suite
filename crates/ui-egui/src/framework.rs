@@ -133,7 +133,7 @@ fn pins(t: &Tokens) -> Pins {
         (ColorToken::TextFaint, on_bg(t.faint)),
         (ColorToken::LineDivider, on_bg(t.line)),
         (ColorToken::LineBorder, on_bg(t.line)),
-        (ColorToken::LineControlEdge, on_bg(t.line_strong)),
+        (ColorToken::LineControlEdge, on_bg(t.control_edge)),
         (ColorToken::AccentSolid, on_bg(t.accent)),
         (ColorToken::AccentText, on_bg(t.accent_ink)),
     ]

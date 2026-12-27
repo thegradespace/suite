@@ -66,8 +66,8 @@ mac_team = "N8867HXWJ8"
 mac_bundle_name = "Gradespace Slides"
 desktop_categories = ["Office", "Presentation"]
 startup_wm_class = "com.gradespace.slides"
-icon_url = "https://thegradespace.com/suite/app-icons/slides-c3ffe622895f48d8d1ee53385fade663bbcabe59ad70dee9e53aa78ea7ddbe21.png"
-icon_sha256 = "c3ffe622895f48d8d1ee53385fade663bbcabe59ad70dee9e53aa78ea7ddbe21"
+icon_url = "https://thegradespace.com/suite/app-icons/slides-82801ffef1162b0ce5f3e6f7503e30ff9ec00a20dc72d4af9e52bbdbf59678a0.png"
+icon_sha256 = "82801ffef1162b0ce5f3e6f7503e30ff9ec00a20dc72d4af9e52bbdbf59678a0"
 [apps.details]
 headline = "Slides for lessons, meetings and talks."
 about = "Gradespace Slides makes presentations for lessons, meetings and talks.\n\nIt runs on your computer and works without an internet connection."
@@ -89,8 +89,8 @@ mac_team = "N8867HXWJ8"
 mac_bundle_name = "Gradespace PDF"
 desktop_categories = ["Office", "Viewer"]
 startup_wm_class = "com.gradespace.pdf"
-icon_url = "https://thegradespace.com/suite/app-icons/pdf-506a16730ea15d73de75601d0c171fc18000a0d51406510ba81219229dbee373.png"
-icon_sha256 = "506a16730ea15d73de75601d0c171fc18000a0d51406510ba81219229dbee373"
+icon_url = "https://thegradespace.com/suite/app-icons/pdf-5b2760a0de1475cb9ac7af2cb6127a885231295c02bafc110c11739d3e197078.png"
+icon_sha256 = "5b2760a0de1475cb9ac7af2cb6127a885231295c02bafc110c11739d3e197078"
 [apps.details]
 headline = "Read, fill in, sign and tidy up PDFs."
 about = "Gradespace PDF opens PDFs to read, fill in, sign and organise.\n\nIt runs on your computer and works without an internet connection."
@@ -112,8 +112,8 @@ mac_team = "N8867HXWJ8"
 mac_bundle_name = "Gradespace Video"
 desktop_categories = ["AudioVideo", "Video"]
 startup_wm_class = "com.gradespace.video"
-icon_url = "https://thegradespace.com/suite/app-icons/video-57ec8cf07a7c756487a8c0d7036e5867977bb48a59179001e4e98795d6dcda4e.png"
-icon_sha256 = "57ec8cf07a7c756487a8c0d7036e5867977bb48a59179001e4e98795d6dcda4e"
+icon_url = "https://thegradespace.com/suite/app-icons/video-165542c51cd4b92762f304ca5ccb3babc1fdcc1e9421bb3fc403eab3b56edac8.png"
+icon_sha256 = "165542c51cd4b92762f304ca5ccb3babc1fdcc1e9421bb3fc403eab3b56edac8"
 [apps.details]
 headline = "Cut, colour and finish videos."
 about = "Gradespace Video edits video: cutting, titles, effects, colour and sound.\n\nEditing runs on your computer. Making clips, music and voices uses online services with your own keys."

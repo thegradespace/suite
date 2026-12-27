@@ -307,7 +307,10 @@ impl LauncherUi {
                 if widgets::nav_icon_joined(ui, crate::icons::settings(), tl!("Settings"), utility, false, false, in_settings).clicked() {
                     self.dialog = Some(Dialog::Settings);
                 }
-                self.bell(ui, utility);
+                // A bell that can never have anything to say isn't shown.
+                if self.surfaces.network || !self.announcements.is_empty() {
+                    self.bell(ui, utility);
+                }
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if ui.available_width() + 0.5 < tabs_w {
                         self.header_page_menu(ui, &choices);
@@ -365,7 +368,7 @@ impl LauncherUi {
 
     /// A banner over the toolbar when a newer ArtCraft Launcher release is known: either the
     /// update-in-place controls, or a plain link when this build can't update itself.
-    fn launcher_update_banner(&mut self, ui: &mut Ui, t: &Tokens, r: &artcraft_launcher_core::Release) {
+    pub(crate) fn launcher_update_banner(&mut self, ui: &mut Ui, t: &Tokens, r: &artcraft_launcher_core::Release) {
         egui::Frame::new()
             .fill(tint(t.accent, if t.dark { 0.10 } else { 0.07 }))
             .stroke(Stroke::new(1.0, tint(t.accent, 0.6)))
@@ -374,11 +377,12 @@ impl LauncherUi {
                 ui.horizontal(|ui| {
                     widgets::tag(ui, tl!("Update"), t.accent, Color32::WHITE);
                     ui.add_space(4.0);
-                    ui.label(
-                        RichText::new(fmt(tl!("ArtCraft Launcher {version} is available."), &[("version", &r.version_label())]))
-                            .family(theme::medium())
-                            .color(t.ink_strong),
-                    );
+                    let words = if self.surfaces.home && self.caps.self_update {
+                        tl!("A new version of Suite is ready. It takes a few seconds and your other apps stay open.").to_owned()
+                    } else {
+                        fmt(tl!("ArtCraft Launcher {version} is available."), &[("version", &r.version_label())])
+                    };
+                    ui.label(RichText::new(words).family(theme::medium()).color(t.ink_strong));
                     self.banner_actions(ui, t, r);
                 });
             });
@@ -398,7 +402,9 @@ impl LauncherUi {
                     JobPhase::Verifying => (None, tl!("Verifying…").to_string()),
                     JobPhase::Queued => (None, tl!("Waiting for another download…").to_string()),
                     JobPhase::Waiting => (None, tl!("Waiting for other installs…").to_string()),
-                    JobPhase::Installing | JobPhase::Removing | JobPhase::Moving => (None, tl!("Installing, then restarting…").to_string()),
+                    JobPhase::Installing | JobPhase::AppOpen | JobPhase::Removing | JobPhase::Moving => {
+                        (None, tl!("Installing, then restarting…").to_string())
+                    }
                 };
                 // Another app's install can hang on a password prompt: the wait can be called off.
                 if phase == JobPhase::Waiting
@@ -415,7 +421,8 @@ impl LauncherUi {
                 self.launcher_update = None;
             }
             if self.caps.self_update {
-                if widgets::button(ui, tl!("Update and restart"), Kind::Primary, 0.0)
+                let words = if self.surfaces.home { tl!("Update and reopen") } else { tl!("Update and restart") };
+                if widgets::button(ui, words, Kind::Primary, 0.0)
                     .on_hover_text(tl!("Downloads the new version, replaces this one and opens it again"))
                     .clicked()
                 {
@@ -1255,6 +1262,8 @@ impl LauncherUi {
             crate::surfaces::offline_status().to_string()
         } else if self.checking {
             tl!("Checking for updates…").to_string()
+        } else if self.check_failed {
+            tl!("Couldn't check for updates. Are you online?").to_string()
         } else if let Some(at) = self.settings.last_check {
             let ago = ago_text(at, now);
             match self.sources_label() {
@@ -2110,7 +2119,7 @@ impl LauncherUi {
 
     /// A running job's row: one progress bar, with pause and cancel while its download is under
     /// way, or only a cancel while the job waits for another app's installer.
-    fn job_actions(&mut self, ui: &mut Ui, entry: &AppEntry, id: &str, main_w: f32, width: f32) {
+    pub(crate) fn job_actions(&mut self, ui: &mut Ui, entry: &AppEntry, id: &str, main_w: f32, width: f32) {
         let t = Tokens::get(ui.ctx());
         let gap = ui.spacing().item_spacing.x;
         let Some(phase) = entry.job else { return };
@@ -2147,6 +2156,8 @@ impl LauncherUi {
             JobPhase::Verifying => (None, tl!("Verifying checksum…").into(), rgb(entry.app.color)),
             JobPhase::Queued => (None, tl!("Waiting for another download…").into(), rgb(entry.app.color)),
             JobPhase::Waiting => (None, tl!("Waiting for another app…").into(), rgb(entry.app.color)),
+            JobPhase::AppOpen if short => (None, tl!("Installs when you quit it").into(), rgb(entry.app.color)),
+            JobPhase::AppOpen => (None, app_open_text(entry.app.name), rgb(entry.app.color)),
             JobPhase::Installing => (None, tl!("Installing…").into(), rgb(entry.app.color)),
             JobPhase::Removing => (None, tl!("Removing…").into(), rgb(entry.app.color)),
             JobPhase::Moving => (None, tl!("Moving…").into(), rgb(entry.app.color)),
@@ -2154,7 +2165,7 @@ impl LauncherUi {
         let downloading = matches!(phase, JobPhase::Downloading { .. } | JobPhase::Reconnecting { .. });
         // A job waiting for its download or for the installer hasn't started it yet, so it can
         // still be called off.
-        let waiting = matches!(phase, JobPhase::Queued | JobPhase::Waiting);
+        let waiting = matches!(phase, JobPhase::Queued | JobPhase::Waiting | JobPhase::AppOpen);
         // A move can be called off while it copies; the backend ignores it once the app has
         // been switched to the new folder. It cannot be paused.
         let moving = matches!(phase, JobPhase::Moving);
@@ -2188,7 +2199,6 @@ impl LauncherUi {
         let resume_w = (width - squares * (crate::density::control_h(ui) + gap)).max(90.0);
         // Narrow (the table): just tl!("Resume"); the tooltip says how far it got.
         let label = match resume_w {
-            _ if entry.interrupted => tl!("Retry").to_owned(),
             w if w < 150.0 => tl!("Resume").to_string(),
             w if w < 220.0 => format!("{}{pct}", tl!("Resume")),
             _ => format!("{}{pct}", tl!("Resume download")),
@@ -2594,8 +2604,8 @@ fn grid_sort_label((key, descending): (SortKey, bool)) -> String {
         (SortKey::Status, _) => directed(tl!("Status")),
         (SortKey::Installed, _) => directed(tl!("Installed version")),
         (SortKey::Latest, _) => directed(tl!("Latest version")),
-        (SortKey::Installation, true) => tl!("Not installed").to_owned(),
-        (SortKey::Installation, false) => tl!("Installed").to_owned(),
+        (SortKey::Installation, true) => tl!("Not installed first").to_owned(),
+        (SortKey::Installation, false) => tl!("Installed first").to_owned(),
         (SortKey::Custom, _) => tl!("Custom").to_owned(),
         (_, true) => tl!("Name (Z–A)").to_owned(),
         _ => tl!("Name (A–Z)").to_owned(),
@@ -2626,6 +2636,11 @@ pub(crate) fn version_line(e: &AppEntry, status: &AppStatus) -> String {
 /// The launcher's own download for this platform. `flatpak` is whether this copy runs as a
 /// Flatpak; such a copy's download stays the `.flatpak` bundle — offering it an AppImage (or a
 /// `.deb`) would point at replacing the sandboxed install with a different one.
+/// What a card says while its update waits for the person to quit the app.
+pub(crate) fn app_open_text(name: &str) -> String {
+    fmt(tl!("Ready. Installs when you quit {app}"), &[("app", name)])
+}
+
 pub(crate) fn launcher_download(r: &artcraft_launcher_core::Release, p: artcraft_launcher_core::Platform, flatpak: bool) -> Option<String> {
     launcher_asset(r, p, flatpak).map(|a| a.url.clone())
 }

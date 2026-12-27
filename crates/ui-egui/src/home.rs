@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use artcraft_launcher_core::convert::Tool;
+use artcraft_launcher_core::protocol::{Command, JobPhase};
 use egui::{Rect, RichText, Sense, Stroke, Ui, vec2};
 
 use crate::app::{LauncherUi, PagePlace, UiAction};
@@ -46,6 +47,22 @@ fn create_label(id: &str, name: &'static str) -> &'static str {
     }
 }
 
+/// What the app is for, on the card of one that isn't installed.
+fn about(id: &str) -> &'static str {
+    match id {
+        "write" | "wordcraft" => tl!("Letters, reports, handwriting"),
+        "sheets" | "gridcraft" => tl!("Budgets, lists, charts"),
+        "slides" | "deckcraft" => tl!("Presentations and live polls"),
+        "pdf" | "pdfcraft" => tl!("Read, sign, redact"),
+        "video" | "filmcraft" => tl!("Edit films. Early preview"),
+        _ => "",
+    }
+}
+
+/// A card's height: one that starts an installed app, and one with an Install button.
+const CARD_H: f32 = 118.0;
+const INSTALL_CARD_H: f32 = 154.0;
+
 /// The app's name when the catalog doesn't list it.
 fn fallback_name(tool: Tool) -> &'static str {
     match tool {
@@ -53,6 +70,16 @@ fn fallback_name(tool: Tool) -> &'static str {
         Tool::Sheets => "Gradespace Sheets",
         Tool::Slides => "Gradespace Slides",
         Tool::Pdf => "Gradespace PDF",
+    }
+}
+
+/// What an installed app's card says while it is being updated.
+fn job_text(phase: JobPhase, name: &str) -> String {
+    match phase {
+        JobPhase::AppOpen => crate::views::app_open_text(name),
+        JobPhase::Removing => tl!("Removing…").to_owned(),
+        JobPhase::Moving => tl!("Moving…").to_owned(),
+        _ => tl!("Updating…").to_owned(),
     }
 }
 
@@ -112,12 +139,58 @@ impl LauncherUi {
             12..=17 => tl!("Good afternoon"),
             _ => tl!("Good evening"),
         };
+        if let Some(r) = self.launcher_update.clone() {
+            self.launcher_update_banner(ui, &t, &r);
+            ui.add_space(16.0);
+        }
+        let (waiting, bytes) = self.not_installed();
         ui.horizontal(|ui| {
             ui.label(RichText::new(greeting).size(26.0).family(theme::display()).color(t.ink_strong));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(day_text(now)).size(14.0).color(t.muted));
+                if waiting.len() < 2 {
+                    ui.label(RichText::new(day_text(now)).size(14.0).color(t.muted));
+                    return;
+                }
+                let label = match bytes {
+                    Some(bytes) => fmt(tl!("Install all, {size}"), &[("size", &widgets::human_bytes(bytes))]),
+                    None => tl!("Install all").to_owned(),
+                };
+                if widgets::button(ui, &label, Kind::Primary, 0.0).clicked() {
+                    self.act_command(Command::InstallAll { apps: waiting.iter().map(|id| (*id).to_owned()).collect() });
+                }
             });
         });
+        if self.surfaces.installs && self.home_ids().iter().any(|id| !self.is_installed(id)) {
+            ui.label(RichText::new(tl!("Pick what you need. Everything is free, with no account.")).size(14.0).color(t.muted));
+        }
+    }
+
+    /// The apps on the Home page, in its order.
+    fn home_ids(&self) -> Vec<&'static str> {
+        use artcraft_launcher_core::gradespace::{Side, side};
+        let creative = self.entries.iter().map(|e| e.app.id).filter(|id| self.surfaces.sides && side(id) == Side::Creativity);
+        self.home_apps.into_iter().chain(creative).collect()
+    }
+
+    /// The Home page's apps that could be installed now, and how much they download together when
+    /// every size is known.
+    fn not_installed(&self) -> (Vec<&'static str>, Option<u64>) {
+        if !self.surfaces.installs || !self.caps.manage_apps {
+            return (Vec::new(), None);
+        }
+        let ready = |id: &&'static str| {
+            self.entry(id).is_some_and(|e| {
+                e.job.is_none() && e.paused.is_none() && e.status(self.platform, true) == artcraft_launcher_core::status::AppStatus::Available
+            })
+        };
+        let ids: Vec<_> = self.home_ids().into_iter().filter(ready).collect();
+        let bytes = ids.iter().map(|id| self.backend.download_size(id).map(|(_, bytes)| bytes)).sum();
+        (ids, bytes)
+    }
+
+    /// The height of a row of cards for `ids`: taller when one of them has a button to show.
+    fn cards_height(&self, ids: &[&str]) -> f32 {
+        if self.surfaces.installs && ids.iter().any(|id| !self.is_installed(id)) { INSTALL_CARD_H } else { CARD_H }
     }
 
     fn home_body(&mut self, ui: &mut Ui, host: &mut dyn crate::Host) {
@@ -142,7 +215,7 @@ impl LauncherUi {
         let width = ui.available_width();
         let cols = if width >= 720.0 { 4 } else { 2 };
         let card_w = (width - gap * (cols as f32 - 1.0)) / cols as f32;
-        let card_h = 118.0;
+        let card_h = self.cards_height(&self.home_apps);
         let rows = Tool::ALL.len().div_ceil(cols);
         let (area, _) = ui.allocate_exact_size(vec2(width, rows as f32 * card_h + (rows as f32 - 1.0) * gap), Sense::hover());
         for (at, tool) in Tool::ALL.into_iter().enumerate() {
@@ -166,7 +239,7 @@ impl LauncherUi {
         let width = ui.available_width();
         let cols = if width >= 720.0 { 4 } else { 2 };
         let card_w = (width - gap * (cols as f32 - 1.0)) / cols as f32;
-        let card_h = 118.0;
+        let card_h = self.cards_height(&apps.iter().map(|(id, _)| *id).collect::<Vec<_>>());
         let rows = apps.len().div_ceil(cols);
         let (area, _) = ui.allocate_exact_size(vec2(width, rows as f32 * card_h + (rows as f32 - 1.0) * gap), Sense::hover());
         for (at, (id, name)) in apps.into_iter().enumerate() {
@@ -182,7 +255,18 @@ impl LauncherUi {
     fn start_card(&mut self, ui: &mut Ui, rect: Rect, id: &str, name: &str, label: &str) -> bool {
         let t = Tokens::get(ui.ctx());
         let installed = self.is_installed(id);
-        let detail = if installed { name.to_owned() } else { fmt(tl!("{app} isn't installed on this computer"), &[("app", name)]) };
+        if !installed && self.surfaces.installs {
+            self.install_card(ui, rect, id, name);
+            return false;
+        }
+        let updating = self.entry(id).and_then(|e| e.job).map(|phase| job_text(phase, name));
+        let detail = if let Some(updating) = updating {
+            updating
+        } else if installed {
+            name.to_owned()
+        } else {
+            fmt(tl!("{app} isn't installed on this computer"), &[("app", name)])
+        };
         // Not installed: still reachable by keyboard, so the reason can be heard, but not a button
         // that does anything.
         let sense = if installed { Sense::click() } else { Sense::focusable_noninteractive() };
@@ -214,6 +298,105 @@ impl LauncherUi {
             widgets::paint_focus_ring(ui, rect, &t);
         }
         response.clicked()
+    }
+
+    /// The card of an app that isn't on this computer: what it is for, the size of its download and
+    /// Install, then the download's progress, or why the last try failed.
+    fn install_card(&mut self, ui: &mut Ui, rect: Rect, id: &str, name: &str) {
+        use artcraft_launcher_core::status::AppStatus;
+        let t = Tokens::get(ui.ctx());
+        ui.painter().rect(rect, 8.0, t.surface, Stroke::new(1.0, t.line), egui::StrokeKind::Inside);
+        let pad = 16.0;
+        let icon = Rect::from_min_size(rect.min + vec2(pad, pad), egui::Vec2::splat(36.0));
+        if let Some(image) = crate::icons::app_image(ui.ctx(), id, true) {
+            image.paint_at(ui, icon);
+        }
+        let short = name.strip_prefix("Gradespace ").unwrap_or(name);
+        let entry = self.entry(id).cloned();
+        let failed = entry.as_ref().and_then(|e| e.failed.clone());
+        let title = Rect::from_min_max(egui::pos2(icon.right() + 12.0, icon.top()), egui::pos2(rect.right() - pad, icon.bottom()));
+        let mut line = ui.new_child(
+            egui::UiBuilder::new().id_salt(("home-install-name", id)).max_rect(title).layout(egui::Layout::left_to_right(egui::Align::Center)),
+        );
+        line.add(egui::Label::new(RichText::new(short).size(16.0).family(theme::semibold()).color(t.ink_strong)).truncate().selectable(false));
+        let foot_h = 34.0;
+        let foot = Rect::from_min_max(egui::pos2(rect.left() + pad, rect.bottom() - pad - foot_h), rect.max - vec2(pad, pad));
+        let words = Rect::from_min_max(egui::pos2(rect.left() + pad, icon.bottom() + 8.0), egui::pos2(rect.right() - pad, foot.top() - 4.0));
+        let mut text =
+            ui.new_child(egui::UiBuilder::new().id_salt(("home-install-about", id)).max_rect(words).layout(egui::Layout::top_down(egui::Align::Min)));
+        let (what, color) = match &failed {
+            Some(why) => (why.as_str(), t.warn),
+            None => (about(id), t.muted),
+        };
+        let shown = text.add(egui::Label::new(RichText::new(what).size(12.5).color(color)).truncate().selectable(false));
+        if failed.is_some() {
+            shown.on_hover_text(what);
+        }
+        let mut row = ui
+            .new_child(egui::UiBuilder::new().id_salt(("home-install", id)).max_rect(foot).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        row.spacing_mut().interact_size.y = foot_h;
+        row.spacing_mut().item_spacing.x = 8.0;
+        let Some(entry) = entry else { return };
+        let status = entry.status(self.platform, self.caps.manage_apps);
+        let width = foot.width();
+        if entry.job.is_some() {
+            self.job_actions(&mut row, &entry, id, width - 42.0, width);
+            return;
+        }
+        if entry.paused.is_some() {
+            self.home_paused(&mut row, &entry, width);
+            return;
+        }
+        let (left, button) = match status {
+            AppStatus::Available => {
+                let size = self.backend.download_size(id).filter(|(_, bytes)| *bytes > 0).map(|(_, bytes)| widgets::human_bytes(bytes));
+                (size.unwrap_or_default(), Some(if failed.is_some() || entry.ready { tl!("Try again") } else { tl!("Install") }))
+            }
+            AppStatus::Checking => (tl!("Checking…").to_owned(), None),
+            AppStatus::Unavailable if entry.failure().is_some() => (tl!("Can't check right now").to_owned(), Some(tl!("Try again"))),
+            _ => (tl!("Not ready to download yet").to_owned(), None),
+        };
+        row.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if let Some(words) = button {
+                let label = format!("{words} {name}");
+                if widgets::labelled_button(ui, words, &label, Kind::Secondary, 78.0).clicked() {
+                    if status == AppStatus::Available {
+                        self.home_install(id);
+                    } else {
+                        self.act_command(Command::CheckForUpdates { force: true });
+                    }
+                }
+            }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.add(egui::Label::new(RichText::new(left).size(12.5).color(t.muted)).truncate().selectable(false));
+            });
+        });
+    }
+
+    /// Installs in the usual place, in one press: choosing a folder is on the Apps page.
+    fn home_install(&mut self, id: &str) {
+        self.keep_version_choice(id);
+        self.act_command(Command::Install { app: id.to_string() });
+    }
+
+    /// A download that stopped: how far it got, and Resume.
+    fn home_paused(&mut self, ui: &mut Ui, entry: &crate::model::AppEntry, width: f32) {
+        let t = Tokens::get(ui.ctx());
+        let Some(p) = entry.paused else { return };
+        ui.set_width(width);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if widgets::labelled_button(ui, tl!("Resume"), &format!("{} {}", tl!("Resume"), entry.app.name), Kind::Secondary, 78.0).clicked() {
+                self.home_install(entry.app.id);
+            }
+            let far = if p.total > 0 {
+                fmt(tl!("{done} of {total}"), &[("done", &widgets::human_bytes(p.done)), ("total", &widgets::human_bytes(p.total))])
+            } else {
+                widgets::human_bytes(p.done)
+            };
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                ui.add(egui::Label::new(RichText::new(far).size(12.5).color(t.muted)).truncate().selectable(false));
+            });
+        });
     }
 
     fn new_card(&mut self, ui: &mut Ui, rect: Rect, tool: Tool, host: &mut dyn crate::Host) {

@@ -88,7 +88,7 @@ fn main() -> ExitCode {
         })
         .collect();
     if args.iter().any(|a| a == "--version" || a == "-V") {
-        println!("artcraft-launcher {}", env!("CARGO_PKG_VERSION"));
+        println!("{} {}", artcraft_launcher_core::gradespace::PRODUCT, env!("CARGO_PKG_VERSION"));
         return ExitCode::SUCCESS;
     }
     // An elevated copy running one batch of MSI installs ("update all" behind one permission
@@ -945,6 +945,10 @@ impl Host for DesktopHost {
 
     fn open_runtime_folder(&mut self, folder: artcraft_launcher_ui_egui::RuntimeFolder) -> Result<(), String> {
         runtime_info::open(folder)
+    }
+
+    fn open_outside(&mut self, target: &str) -> Result<(), String> {
+        artcraft_launcher_native::process::open(std::ffi::OsStr::new(target))
     }
 
     fn export_settings(&mut self) -> Result<bool, String> {

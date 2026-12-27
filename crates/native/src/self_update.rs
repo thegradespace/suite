@@ -1,36 +1,55 @@
 //! The Suite updating itself.
 //!
-//! Delegated to [`craft_update::self_update`]. Off in Gradespace Suite v0.1
-//! ([`artcraft_launcher_core::gradespace::SELF_UPDATE`]): craft-update's launcher entry names
-//! upstream's repository, so nothing here may download until the Suite has releases of its own.
+//! Delegated to [`craft_update::self_update`], which knows the Suite by [`APP`]. The exception is
+//! the Mac app: craft-update accepts only upstream's signing team there, so [`update`] puts the
+//! new copy in place with the installer our other apps use ([`install::macos`]), which checks our
+//! own team's signature, the app's identity and Apple's notarisation first.
 
 use std::ffi::OsString;
+#[cfg(target_os = "macos")]
+use std::path::Path;
 
 use artcraft_launcher_core::PackageKind;
+use artcraft_launcher_core::gradespace;
 use artcraft_launcher_core::platform::Platform;
 use artcraft_launcher_core::protocol::JobPhase;
 use artcraft_launcher_core::release::Release;
 use artcraft_launcher_core::version::Version;
 
 use crate::http::{Http, Stop};
+#[cfg(target_os = "macos")]
+use crate::install;
 use crate::paths::Paths;
 
 pub use craft_update::self_update::{FINISH_FLAG, Install, PRETEND_VAR};
 
+/// The Suite as craft-update sees it: our repository, name and bundle id. The id is the stem of the
+/// release's file names.
+const APP: craft_update::App = craft_update::App {
+    developer: gradespace::COMPANY,
+    bundle_id_override: Some(gradespace::BUNDLE_ID),
+    ..craft_update::App::new(
+        artcraft_launcher_core::catalog::LAUNCHER_ID,
+        gradespace::PRODUCT,
+        "Opens the Gradespace apps",
+        gradespace::LAUNCHER_REPO,
+    )
+};
+
 /// The version this launcher counts as (see [`PRETEND_VAR`]).
 pub fn current_version() -> Option<Version> {
-    craft_update::self_update::current_version(&craft_update::suite::LAUNCHER, env!("CARGO_PKG_VERSION"))
+    craft_update::self_update::current_version(&APP, env!("CARGO_PKG_VERSION"))
 }
 
 /// How this copy is installed, if it's one the launcher knows how to replace.
 pub fn current() -> Option<Install> {
-    craft_update::self_update::current(&craft_update::suite::LAUNCHER)
+    craft_update::self_update::current(&APP)
 }
 
 /// Whether this copy can update itself: updating itself is on, [`current`] finds it and, on
 /// Windows, it is signed.
 pub fn is_self_updating() -> bool {
-    artcraft_launcher_core::gradespace::SELF_UPDATE && craft_update::self_update::is_self_updating(&craft_update::suite::LAUNCHER)
+    gradespace::SELF_UPDATE && craft_update::self_update::is_self_updating(&APP)
 }
 
 fn to_update_paths(paths: &Paths) -> craft_update::Paths {
@@ -97,12 +116,17 @@ pub fn update(
     release: &Release,
     repo: &str,
     platform: Platform,
-    _http: &Http,
+    http: &Http,
     paths: &Paths,
     stop: &Stop,
     phase: &mut dyn FnMut(JobPhase),
     last: &dyn Fn() -> Result<(), String>,
 ) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if let Install::MacApp(bundle) = install {
+        return update_mac_app(bundle, release, repo, platform, http, paths, stop, phase, last);
+    }
+    let _ = http;
     let update_release = to_update_release(release, repo);
     let update_platform = to_update_platform(platform);
     let update_paths = to_update_paths(paths);
@@ -118,7 +142,7 @@ pub fn update(
         });
     };
     craft_update::self_update::update(
-        &craft_update::suite::LAUNCHER,
+        &APP,
         install,
         &update_release,
         update_platform,
@@ -129,6 +153,86 @@ pub fn update(
         last,
         Some(env!("CARGO_PKG_VERSION")),
     )
+}
+
+/// The Mac app's update: the disk image is fetched and checked like any app's, put over this copy
+/// (which is fine while it runs), and opened again once this process has gone.
+#[cfg(target_os = "macos")]
+#[allow(clippy::too_many_arguments)]
+fn update_mac_app(
+    bundle: &Path,
+    release: &Release,
+    repo: &str,
+    platform: Platform,
+    http: &Http,
+    paths: &Paths,
+    stop: &Stop,
+    phase: &mut dyn FnMut(JobPhase),
+    last: &dyn Fn() -> Result<(), String>,
+) -> Result<(), String> {
+    use artcraft_launcher_core::catalog::{LAUNCHER, LAUNCHER_ID};
+    let (Some(new), Some(running)) = (release.version.as_ref(), current_version()) else {
+        return Err("the new version has no number, so it wasn't installed".into());
+    };
+    if !artcraft_launcher_core::version::is_newer(new, &running) {
+        return Err(format!("{} {new} isn't newer than the version you have", gradespace::PRODUCT));
+    }
+    let (asset, _) = artcraft_launcher_core::platform::pick_asset(release, &[LAUNCHER_ID], platform, &[PackageKind::Dmg])
+        .ok_or_else(|| format!("{} {new} has no download for this Mac", gradespace::PRODUCT))?;
+    let link = to_update_release(release, repo);
+    let linked = link.assets.iter().find(|a| a.name == asset.name).ok_or("the release changed; try again")?;
+    craft_update::install::check_download_link(&APP, &link, linked)?;
+    let locations = Default::default();
+    let mut job = install::Job {
+        http,
+        paths,
+        stop,
+        phase,
+        install_locations: &locations,
+        replace: false,
+        approved_path: None,
+        downgrade: None,
+        batch: None,
+        place: None,
+        put_back: None,
+    };
+    install::room_for(&LAUNCHER, asset, paths, Some(bundle), true, |path| crate::storage::disk_space(path).map(|(free, _)| free))?;
+    let (file, _) = install::download(release, asset, &mut job)?;
+    // The restart ends this process: nothing else may be under way.
+    last()?;
+    (job.phase)(JobPhase::Installing);
+    let existing = artcraft_launcher_core::status::Installed {
+        version: None,
+        source: artcraft_launcher_core::status::InstallSource::MacApp,
+        location: bundle.display().to_string(),
+        package: None,
+        externally_managed: false,
+        origin: None,
+        installation: None,
+    };
+    let placed =
+        install::macos::install_dmg(&LAUNCHER, &file, Some(&existing), None, None, paths, &install::macos::Expect::release(&LAUNCHER, release))?;
+    let _ = std::fs::remove_file(&file);
+    reopen_after_exit(std::process::id(), &placed)
+}
+
+/// Starts a small helper that opens `app` once process `pid` has gone (at most two minutes).
+#[cfg(target_os = "macos")]
+fn reopen_after_exit(pid: u32, app: &Path) -> Result<(), String> {
+    use std::os::unix::process::CommandExt as _;
+    use std::process::{Command, Stdio};
+    const WAIT: &str = r#"n=0; while /bin/kill -0 "$1" 2>/dev/null && [ $n -lt 600 ]; do /bin/sleep 0.2; n=$((n+1)); done; exec /usr/bin/open "$2""#;
+    Command::new("/bin/sh")
+        .args(["-c", WAIT, "sh", &pid.to_string()])
+        .arg(app)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        // Out of this process's group, so nothing that ends the Suite ends the helper.
+        .process_group(0)
+        .spawn()
+        .map(drop)
+        .map_err(|e| format!("The new version is in place, but it can't open by itself ({e}). Open {} again.", gradespace::PRODUCT))
 }
 
 /// The package format updating `install` downloads: the one it was installed from. Mirrors the
@@ -164,13 +268,13 @@ fn update_kind(install: &Install) -> craft_update::PackageKind {
 /// Whether `release` has the file that updating `install` on `platform` downloads ([`kind`]),
 /// picked as [`update`] picks it. The pick reads only the file names, so the repo is left empty.
 pub fn installs_from(install: &Install, release: &Release, platform: Platform) -> bool {
-    let app = &craft_update::suite::LAUNCHER;
+    let app = &APP;
     craft_update::pick_asset(&to_update_release(release, ""), &[app.id], to_update_platform(platform), &[update_kind(install)]).is_some()
 }
 
 /// Finishes an update when this program was started as the update helper.
 pub fn finish(args: &[OsString]) -> Option<Result<(), String>> {
-    craft_update::self_update::finish(&craft_update::suite::LAUNCHER, args)
+    craft_update::self_update::finish(&APP, args)
 }
 
 #[cfg(test)]
@@ -327,8 +431,8 @@ mod tests {
         let paths = Paths { data: dir.path().join("data"), cache: dir.path().join("cache") };
         let http = Http::new().unwrap();
         let platform = Platform { os: Os::Linux, arch: Arch::X64 };
+        // A Mac copy is updated by our own installer, which asks for a numbered release first.
         let mut installs = vec![
-            Install::MacApp(PathBuf::new()),
             Install::Msi(PathBuf::new()),
             Install::Portable(PathBuf::new()),
             Install::AppImage(PathBuf::new()),

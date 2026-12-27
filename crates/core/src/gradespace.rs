@@ -56,12 +56,13 @@ pub const DOWNLOAD_COUNTS: bool = NETWORK;
 pub const SCREENSHOTS: bool = NETWORK;
 /// The font store: its catalogue, downloads and preview server.
 pub const FONT_STORE: bool = NETWORK;
-/// The Suite replacing itself with a newer release.
-pub const SELF_UPDATE: bool = NETWORK;
+/// The Suite replacing itself with a newer release, when the person presses Update and reopen (or
+/// has turned on automatic updates). It downloads from the same place as our apps' releases.
+pub const SELF_UPDATE: bool = true;
 /// Looking up our apps' releases on GitHub, which installing and updating need. On since the
 /// first public release: the Suite asks GitHub for the newest release of each of our apps and of
-/// itself, and installs or updates them. It is the one feature that reaches the network while
-/// [`NETWORK`] is off.
+/// itself, and installs or updates them. With [`SELF_UPDATE`] it is all that reaches the network
+/// while [`NETWORK`] is off.
 pub const RELEASE_CHECKS: bool = true;
 
 /// What the interface says where a release check would have answered.

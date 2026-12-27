@@ -39,6 +39,8 @@ pub struct Surfaces {
     /// Gradespace's two sides: Work and Create rows on the Home page, and Productivity and
     /// Creativity tabs on the Apps page. Not part of upstream's interface.
     pub sides: bool,
+    /// Settings > Help and privacy. Not part of upstream's interface.
+    pub help: bool,
 }
 
 impl Surfaces {
@@ -56,12 +58,14 @@ impl Surfaces {
         community_apps: false,
         network: artcraft_launcher_core::gradespace::NETWORK,
         sides: true,
+        help: true,
     };
 
     /// Gradespace Suite with upstream's app list as it was before the Home page and the offline
     /// app list: the Apps page first, install and update controls, the Community tab and the
     /// proxy. Upstream's tests of the Apps page run with it.
-    pub const UPSTREAM_APPS: Self = Self { home: false, installs: true, community_apps: true, network: true, sides: false, ..Self::GRADESPACE };
+    pub const UPSTREAM_APPS: Self =
+        Self { home: false, installs: true, community_apps: true, network: true, sides: false, help: false, ..Self::GRADESPACE };
 
     /// Upstream's whole interface, for tests of the parts Gradespace hides.
     pub const ALL: Self = Self {
@@ -77,6 +81,7 @@ impl Surfaces {
         community_apps: true,
         network: true,
         sides: false,
+        help: false,
     };
 }
 

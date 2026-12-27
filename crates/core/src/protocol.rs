@@ -269,6 +269,8 @@ pub enum JobPhase {
     Queued,
     /// The system's installer is busy with another app; this one goes next.
     Waiting,
+    /// The update is downloaded and the app is open: it goes in once the person quits the app.
+    AppOpen,
     /// Waiting on the OS installer (MSI) or copying files.
     Installing,
     Removing,

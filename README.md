@@ -8,21 +8,25 @@ Gradespace Suite opens the Gradespace apps from one window:
 | Gradespace Sheets | Spreadsheets and charts |
 | Gradespace Slides | Presentations |
 | Gradespace PDF | Read, sign and organise PDFs |
+| Gradespace Video | Cut and finish films (early preview) |
 
-It runs on macOS, Windows and Linux and is made by [Gradespace Ltd](https://thegradespace.com).
+The released version is for Macs with Apple Silicon. It is made by [Gradespace Ltd](https://thegradespace.com).
 
 ## Status
 
-Version 0.1, in development. What works and what doesn't yet:
+Early access. What it does, and what is switched off:
 
-- The app list is built in and signed (`crates/core/assets/catalog/`), so it works offline.
-- The Suite makes no network requests of its own. Checking for new versions, installing and
-  updating apps, updating the Suite itself, announcements, download counts, screenshots and the
-  font store are all off, each behind one switch in `crates/core/src/gradespace.rs`. Where a
-  feature is off, the interface says so.
+- Home starts a new file, installs any app that isn't on the computer yet, lists recent files and
+  converts files you drop on it.
+- The app list is built in and signed (`crates/core/assets/catalog/`).
+- The Suite asks GitHub for new versions of itself and of the apps, and downloads them from the
+  releases of [github.com/thegradespace](https://github.com/thegradespace). It makes no other
+  network requests, needs no account and sends nothing about you or your files.
+- An update waits until the app it replaces is closed.
+- Announcements, download counts, screenshots and the font store are off, each behind one switch in
+  `crates/core/src/gradespace.rs`.
 - Upstream's Fonts and Extensions pages, its agent (MCP) and AI connection settings, its
   Developer Build channel and its community links are hidden (`crates/ui-egui/src/surfaces.rs`).
-- A home page and drop-to-convert are planned and not built yet.
 
 Questions: [support@thegradespace.com](mailto:support@thegradespace.com).
 

@@ -38,15 +38,14 @@ pub(crate) fn view_button(ui: &mut Ui, glyph: &str, current: &str, next: &str) -
     response.on_hover_text(format!("{current} → {next}"))
 }
 
-/// Makes the dropdowns drawn in `ui` toolbar controls: the sunken fill, the same hairline as the
-/// tabs beside them (egui's own widget border is the strong line, which read as bold there:
-/// Jeremy, 05/12) and [`h`] tall. Call it inside a `ui.scope`.
+/// Makes the dropdowns drawn in `ui` toolbar controls: the sunken fill, the same outline as the
+/// tabs beside them and [`h`] tall. Call it inside a `ui.scope`.
 pub(crate) fn dropdown_style(ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let widgets = &mut ui.visuals_mut().widgets;
     widgets.inactive.weak_bg_fill = t.sunken;
     widgets.inactive.bg_fill = t.sunken;
-    (widgets.inactive.bg_stroke, widgets.hovered.bg_stroke, widgets.open.bg_stroke) = (t.hairline(), t.hairline(), t.hairline());
+    (widgets.inactive.bg_stroke, widgets.hovered.bg_stroke, widgets.open.bg_stroke) = (t.control_line(), t.control_line(), t.control_line());
     ui.spacing_mut().interact_size.y = h(ui);
 }
 

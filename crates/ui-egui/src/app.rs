@@ -112,6 +112,10 @@ pub trait Host {
     fn open_runtime_folder(&mut self, _folder: crate::RuntimeFolder) -> Result<(), String> {
         Err("not supported here".into())
     }
+    /// Opens an email address in the mail program, or a folder in the file manager.
+    fn open_outside(&mut self, _target: &str) -> Result<(), String> {
+        Err("not supported here".into())
+    }
     /// Asks where to save a copy of the settings file and writes it there, for Settings ›
     /// Advanced. `Ok(false)` when the person cancels.
     fn export_settings(&mut self) -> Result<bool, String> {
@@ -386,6 +390,13 @@ pub struct LauncherUi {
     /// Versions of apps or the launcher already queued for auto-update during this session,
     /// preventing repeated install loops if an update fails or is in progress.
     pub(crate) auto_update_attempted: std::collections::BTreeSet<(String, String)>,
+    /// When an install or update last failed, so automatic updates try again later.
+    install_failed_at: Option<i64>,
+    /// Whether the running check has had an answer, and a failure: with only failures nothing was
+    /// really checked ([`Self::check_failed`]).
+    check_answers: (bool, bool),
+    /// The last check reached nothing, so "Checked just now" would be wrong.
+    pub(crate) check_failed: bool,
     /// The URL or deep link to open when Discord is clicked.
     pub(crate) discord_url: &'static str,
     pub(crate) page: Page,
@@ -465,6 +476,9 @@ pub(crate) struct PagePlace {
     pub(crate) rail: egui::Rect,
     pub(crate) header_has_search: bool,
 }
+
+/// How long automatic updates wait after one failed before trying it again, in seconds.
+const FAILED_UPDATE_WAIT: i64 = 6 * 3600;
 
 impl LauncherUi {
     /// Builds the UI shell around `backend`: installs the bundled fonts, an available system
@@ -556,6 +570,9 @@ impl LauncherUi {
             last_detect: 0,
             was_focused: true,
             auto_update_attempted: std::collections::BTreeSet::new(),
+            install_failed_at: None,
+            check_answers: (false, false),
+            check_failed: false,
             discord_url: artcraft_launcher_core::catalog::DISCORD_URL,
             page: if crate::Surfaces::default().home { Page::Home } else { Page::Apps },
             drawn: Drawn::Nothing,
@@ -1179,10 +1196,17 @@ impl LauncherUi {
             Event::LauncherUpdate(r) => self.on_launcher_update(r),
             Event::CheckStarted => {
                 self.checking = true;
+                self.check_answers = (false, false);
                 false
             }
             Event::CheckFinished { at, source, rate_limited_until } => {
                 self.checking = false;
+                self.check_failed = self.check_answers == (false, true);
+                // A failed automatic update is tried again, but not at every check.
+                if self.install_failed_at.is_some_and(|failed| at - failed >= FAILED_UPDATE_WAIT) {
+                    self.install_failed_at = None;
+                    self.auto_update_attempted.clear();
+                }
                 self.settings.last_check = Some(at);
                 self.last_source = Some(source);
                 self.rate_limited_until = rate_limited_until;
@@ -1203,6 +1227,10 @@ impl LauncherUi {
 
     // A failed check keeps the release we already know about (and where it came from).
     fn on_latest(&mut self, app: String, latest: LatestRelease, from: artcraft_launcher_core::protocol::Origin) {
+        match latest {
+            LatestRelease::Failed(_) => self.check_answers.1 = true,
+            _ => self.check_answers.0 = true,
+        }
         if let Some(e) = self.entry_mut(&app)
             && !(matches!(latest, LatestRelease::Failed(_)) && matches!(e.latest, Some(LatestRelease::Found(_))))
         {
@@ -1221,6 +1249,7 @@ impl LauncherUi {
         } else if let Some(e) = self.entry_mut(&app) {
             e.job = Some(phase);
             e.interrupted = false;
+            e.failed = None;
         }
     }
 
@@ -1232,6 +1261,13 @@ impl LauncherUi {
         if let Some(e) = self.entry_mut(&app) {
             e.job = None;
             e.interrupted = matches!(&result, Err(reason) if reason == artcraft_launcher_core::protocol::PAUSED_BY_CONNECTION);
+            e.failed = match &result {
+                Err(why) if !is_paused(why) && why != CANCELLED && why != INSTALL_CANCELLED => Some(why.clone()),
+                _ => None,
+            };
+        }
+        if self.entry(&app).is_some_and(|e| e.failed.is_some()) {
+            self.install_failed_at = Some(self.backend.now());
         }
         let kept = self.entry(&app).is_some_and(|e| e.ready);
         // A paused job is resumed by the same request, so the request is kept: every pause
@@ -1275,7 +1311,9 @@ impl LauncherUi {
         let fresh = self.launcher_update.as_ref().is_none_or(|cur| cur.version != r.version);
         self.launcher_update = Some(r.clone());
         let automatic = self.settings.auto_update && self.caps.self_update;
-        if fresh && !automatic && self.dialog.is_none() && self.launcher_job.is_none() {
+        // Gradespace says it in the bar at the top of the page, which waits, not in a dialog.
+        let in_bar = self.surfaces.home && self.caps.self_update;
+        if fresh && !automatic && !in_bar && self.dialog.is_none() && self.launcher_job.is_none() {
             self.dialog = Some(Dialog::LauncherUpdate(r));
         }
         fresh

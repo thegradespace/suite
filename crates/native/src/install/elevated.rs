@@ -56,7 +56,7 @@ const RESULT: &str = "result";
 const CHOSEN: &str = "chosen.msi";
 const PREVIOUS: &str = "previous.msi";
 /// The helper's own log, so a run stopped part way (by antivirus, say) still says how far it got.
-pub const LOG: &str = "artcraft-launcher.log";
+pub const LOG: &str = "gradespace-suite.log";
 /// Every name a run folder can hold, so an old one is cleared file by file, never recursively.
 const RUN_FILES: [&str; 7] = [LOCK, RESULT, CHOSEN, PREVIOUS, "chosen.log", "previous.log", LOG];
 

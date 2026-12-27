@@ -131,6 +131,9 @@ impl LauncherUi {
         if let Some(update) = &self.launcher_update {
             return fmt(tl!("Version {version} is available"), &[("version", &update.version_label())]);
         }
+        if self.check_failed {
+            return tl!("Couldn't check for updates. Are you online?").to_string();
+        }
         match self.settings.last_check {
             Some(at) => {
                 let ago = crate::views::ago_text(at, self.backend.now());

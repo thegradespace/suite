@@ -823,7 +823,7 @@ impl Http {
                 return Err(AttemptError::Fatal(format!("the server sent more than the permitted size of {limit} bytes")));
             }
             let chunk = buf.get(..n).ok_or_else(|| AttemptError::Fatal("read past the buffer".into()))?;
-            file.write_all(chunk).map_err(|e| AttemptError::Fatal(format!("couldn't save the download ({e}). Is the disk full?")))?;
+            file.write_all(chunk).map_err(|e| save_failed(&e, part))?;
             done = next_done;
             progress(Transfer::Bytes { done, total });
         }
@@ -957,6 +957,18 @@ pub fn try_clean_downloads(dir: &Path, partial_max_age: Duration, finished_max_a
 pub fn discard(dest: &Path, size: u64) {
     let _ = std::fs::remove_file(part_path(dest, size));
     let _ = std::fs::remove_file(dest);
+}
+
+/// A download that couldn't be written. When the disk is full, what is there of it goes too: a
+/// part file that filled the disk would keep it full.
+fn save_failed(e: &std::io::Error, part: &Path) -> AttemptError {
+    if e.kind() == std::io::ErrorKind::StorageFull {
+        let _ = std::fs::remove_file(part);
+        return AttemptError::Fatal(
+            "This computer's disk is full, so the download was stopped and removed. Free up some space, then try again.".into(),
+        );
+    }
+    AttemptError::Fatal(format!("couldn't save the download ({e})"))
 }
 
 enum AttemptError {

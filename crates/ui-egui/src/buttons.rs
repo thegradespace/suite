@@ -59,7 +59,7 @@ pub(crate) fn square(ui: &mut Ui, mark: Mark<'_>, tone: Tone, busy: bool) -> Res
     let p = ui.painter();
     // Fill first, then the edge, so the hover fill never hides a hairline shared with a neighbour.
     p.rect_filled(rect, CornerRadius::ZERO, fill);
-    p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
+    p.rect_stroke(rect, CornerRadius::ZERO, t.control_line(), egui::StrokeKind::Inside);
     if tone == Tone::Selected {
         p.rect_filled(rect.with_min_y(rect.bottom() - 2.0).shrink2(vec2(1.0, 0.0)), CornerRadius::ZERO, t.accent);
     }

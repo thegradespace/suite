@@ -133,7 +133,7 @@ impl Paths {
         self.data.join("installed.json")
     }
 
-    /// The launcher's own log files (`artcraft-launcher.log` and the previous runs').
+    /// The launcher's own log files (`gradespace-suite.log` and the previous runs').
     pub fn logs(&self) -> PathBuf {
         self.data.join("logs")
     }
@@ -155,7 +155,9 @@ impl Paths {
 
 /// The file in the data folder that holds the chosen downloads folder, and that folder's name.
 const DOWNLOADS_CHOICE: &str = "downloads-folder.txt";
-pub const DOWNLOADS_FOLDER: &str = "ArtCraft Launcher downloads";
+pub const DOWNLOADS_FOLDER: &str = "Gradespace Suite downloads";
+/// The name before 0.21.103: a folder chosen then is still used.
+const OLD_DOWNLOADS_FOLDER: &str = "ArtCraft Launcher downloads";
 
 /// The downloads folder written in `choice`, when it is still usable: an absolute path to an
 /// existing folder with the launcher's own name, and not a link. Anything else (a drive that is
@@ -164,8 +166,11 @@ pub const DOWNLOADS_FOLDER: &str = "ArtCraft Launcher downloads";
 fn chosen_downloads(choice: &std::path::Path) -> Option<PathBuf> {
     let text = std::fs::read_to_string(choice).ok()?;
     let folder = PathBuf::from(text.trim());
-    (folder.is_absolute() && folder.file_name().is_some_and(|name| name == DOWNLOADS_FOLDER) && folder.is_dir() && !is_link(&folder))
-        .then_some(folder)
+    (folder.is_absolute()
+        && folder.file_name().is_some_and(|name| name == DOWNLOADS_FOLDER || name == OLD_DOWNLOADS_FOLDER)
+        && folder.is_dir()
+        && !is_link(&folder))
+    .then_some(folder)
 }
 
 /// The launcher's own downloads folder under `parent`, when the launcher may use it: `parent` is

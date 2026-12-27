@@ -21,6 +21,7 @@ pub(crate) enum Category {
     Fonts,
     Extensions,
     Advanced,
+    Help,
 }
 
 impl Category {
@@ -35,6 +36,7 @@ impl Category {
             Self::Fonts => tl!("Fonts"),
             Self::Extensions => tl!("Extensions"),
             Self::Advanced => tl!("Advanced"),
+            Self::Help => tl!("Help and privacy"),
         }
     }
 }
@@ -201,7 +203,7 @@ pub(crate) fn context_card(ui: &mut Ui, title: &str, height: f32, body: impl FnO
 impl LauncherUi {
     fn visible_settings_categories(&self) -> Vec<Category> {
         use Category::*;
-        [General, Updates, Appearance, Storage, Agents, AiConnections, Fonts, Extensions, Advanced]
+        [General, Updates, Appearance, Storage, Agents, AiConnections, Fonts, Extensions, Advanced, Help]
             .into_iter()
             .filter(|section| self.settings_category_visible(*section))
             .collect()
@@ -263,11 +265,16 @@ impl LauncherUi {
             }
             Extensions => self.settings_extensions(ui),
             Advanced => self.settings_advanced(ui, host),
+            Help => self.settings_help(ui, host),
         }
     }
 
     fn settings_context_cards(&mut self, ui: &mut Ui, host: &mut dyn Host) {
         use Category::*;
+        // The sample card is one of upstream's apps, and there are no themes to choose from here.
+        if self.settings_category == Appearance && !self.surfaces.community_apps {
+            return;
+        }
         if self.settings_category == Appearance {
             self.settings_appearance_cards(ui);
             return;
@@ -286,6 +293,10 @@ impl LauncherUi {
         }
         if self.settings_category == Extensions {
             self.settings_extensions_card(ui);
+            return;
+        }
+        if self.settings_category == Help {
+            self.settings_help_card(ui);
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -317,6 +328,7 @@ impl LauncherUi {
         use Category::*;
         match section {
             General | Appearance => true,
+            Help => self.surfaces.help,
             // Checking for and installing new versions is off in Gradespace Suite ([`crate::Surfaces::installs`]).
             Updates => self.surfaces.installs,
             Storage | Advanced => self.caps.manage_apps,

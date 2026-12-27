@@ -56,6 +56,8 @@ pub struct Tokens {
     pub line: Color32,
     /// Outlined buttons and stronger rules.
     pub line_strong: Color32,
+    /// The outline of a control at rest: at least 3:1 against every fill behind it.
+    pub control_edge: Color32,
     pub table_divider: Color32,
     pub table_header: Color32,
     pub table_action: Color32,
@@ -136,12 +138,13 @@ impl Tokens {
             faint: appearance_color(dark, 0x8e94ae, 0x636983),
             line: appearance_color(dark, 0x2b2f47, 0xdfe2ec),
             line_strong: appearance_color(dark, 0x3b4060, 0xc9cddb),
+            control_edge: appearance_color(dark, 0x6b7196, 0x80869e),
             table_divider: appearance_color(dark, 0x242840, 0xe9ebf2),
             table_header: appearance_color(dark, 0x151829, 0xf3f4f8),
             table_action: appearance_color(dark, 0x171a2b, 0xffffff),
-            table_action_border: appearance_color(dark, 0x363b57, 0xd5d9e5),
+            table_action_border: appearance_color(dark, 0x6b7196, 0x80869e),
             table_update: appearance_color(dark, 0x16264a, 0xecebfd),
-            table_update_border: appearance_color(dark, 0x2c4f8f, 0xbdb9f5),
+            table_update_border: appearance_color(dark, 0x4a7bd6, 0x7a72e8),
             table_outline: appearance_color(dark, 0x2b2f47, 0xdfe2ec),
             context_surface: appearance_color(dark, 0x13152a, 0xf9fafc),
             action_menu: appearance_color(dark, 0x1a1d30, 0xffffff),
@@ -156,7 +159,7 @@ impl Tokens {
             control: appearance_color(dark, 0x1e2236, 0xeef0f7),
             popover: appearance_color(dark, 0x1a1d30, 0xffffff),
             hover: appearance_color(dark, 0x252a42, 0xe9ebf3),
-            hover_border: appearance_color(dark, 0x4f5578, 0xaeb3c8),
+            hover_border: appearance_color(dark, 0x8e94ae, 0x636983),
             pressed: appearance_color(dark, 0x1a1e32, 0xe1e4ee),
             focus: appearance_color(dark, 0x4f8cff, 0x241ad0),
             selected: appearance_color(dark, 0x242840, 0xffffff),
@@ -188,6 +191,11 @@ impl Tokens {
 
     pub fn hairline(&self) -> Stroke {
         Stroke::new(1.0, self.line)
+    }
+
+    /// The outline of a control, as [`Self::hairline`] is of a card.
+    pub fn control_line(&self) -> Stroke {
+        Stroke::new(1.0, self.control_edge)
     }
 
     /// An app's text colour (`--app-ink`): readable on this appearance's background.
@@ -266,10 +274,10 @@ fn visuals(t: &Tokens) -> Visuals {
     v.error_fg_color = t.bad;
     for (w, fill, stroke, fg) in [
         (&mut v.widgets.noninteractive, t.bg, t.line, t.muted),
-        (&mut v.widgets.inactive, t.control, t.line_strong, t.ink),
+        (&mut v.widgets.inactive, t.control, t.control_edge, t.ink),
         (&mut v.widgets.hovered, t.hover, t.hover_border, t.ink_strong),
         (&mut v.widgets.active, t.pressed, t.accent, t.ink_strong),
-        (&mut v.widgets.open, t.selected, t.line_strong, t.ink_strong),
+        (&mut v.widgets.open, t.selected, t.control_edge, t.ink_strong),
     ] {
         w.bg_fill = fill;
         w.weak_bg_fill = fill;

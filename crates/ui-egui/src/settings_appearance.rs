@@ -127,16 +127,21 @@ impl LauncherUi {
             setting_row(ui, tl!("Mode"), tl!("Follow the system or choose a mode."), |ui, _| {
                 widgets::cells_filled(ui, &mut theme_choice, &modes, &[crate::settings_dialog::choice(ui, THIRD); 3]);
             });
-            setting_row(ui, tl!("Theme"), tl!("Launcher color palette."), |ui, label| {
-                if self.flags.themecraft_sync {
-                    let mut selected = "Gradespace";
-                    crate::settings_dialog::picker(ui, "appearance-theme", selected, PICKER_W, label, |ui| {
-                        ui.selectable_value(&mut selected, "Gradespace", "Gradespace");
-                    });
-                } else {
-                    ui.label("Gradespace");
-                }
-            });
+            setting_row(
+                ui,
+                tl!("Theme"),
+                if self.surfaces.community_apps { tl!("Launcher color palette.") } else { tl!("The colours of this window.") },
+                |ui, label| {
+                    if self.flags.themecraft_sync {
+                        let mut selected = "Gradespace";
+                        crate::settings_dialog::picker(ui, "appearance-theme", selected, PICKER_W, label, |ui| {
+                            ui.selectable_value(&mut selected, "Gradespace", "Gradespace");
+                        });
+                    } else {
+                        ui.label("Gradespace");
+                    }
+                },
+            );
             if self.surfaces.logo_styles {
                 crate::settings_dialog::stacked_row(ui, tl!("Logo"), tl!("The ArtCraft logo in the header."), 10.0, |ui, _| {
                     logo_grid(ui, &mut self.settings.logo);
@@ -238,6 +243,9 @@ impl LauncherUi {
         ui.horizontal(|ui| {
             ui.label(widgets::heading(tl!("Custom app icons"), crate::settings_dialog::scaled(ui, 15.0), t.ink));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if !self.surfaces.community_apps {
+                    return;
+                }
                 let note = tl!("ArtCraft apps only · Community apps keep their own icons");
                 ui.add(egui::Label::new(RichText::new(note).size(crate::settings_dialog::scaled(ui, 12.0)).color(t.muted)).truncate());
             });

@@ -346,9 +346,9 @@ fn wait_for_sources(h: &mut Harness<'_, Option<LauncherUi>>) {
 }
 
 fn search(h: &mut Harness<'_, Option<LauncherUi>>, text: &str) {
-    h.get_by_role_and_label(Role::TextInput, "Search").focus();
+    h.get_by_role_and_label(Role::TextInput, "Search apps").focus();
     h.step();
-    h.get_by_role_and_label(Role::TextInput, "Search").type_text(text);
+    h.get_by_role_and_label(Role::TextInput, "Search apps").type_text(text);
     settle(h);
 }
 

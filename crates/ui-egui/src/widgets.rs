@@ -585,15 +585,15 @@ pub(crate) fn sized_button(ui: &mut Ui, text: &str, label: &str, kind: Kind, min
     let pressed = enabled && resp.is_pointer_button_down_on();
     let (fill, border, color) = match kind {
         Kind::Danger if hovered || pressed => (t.danger_hover, t.danger_border, t.bad),
-        Kind::Danger => (t.surface, t.line_strong, t.bad),
+        Kind::Danger => (t.surface, t.control_edge, t.bad),
         _ if pressed => (t.pressed, t.accent, t.ink),
         _ if hovered => (t.hover, t.hover_border, t.ink),
         Kind::Consent => (t.consent_action, t.consent_action, Color32::WHITE),
         Kind::TableAction => (t.table_action, t.table_action_border, t.ink),
         Kind::TableUpdate => (t.table_update, t.table_update_border, t.ink),
-        Kind::Primary => (t.control, t.line_strong, t.ink),
-        Kind::Toolbar => (t.control, t.line, t.ink),
-        Kind::Secondary => (t.surface, t.line_strong, t.ink),
+        Kind::Primary => (t.control, t.control_edge, t.ink),
+        Kind::Toolbar => (t.control, t.control_edge, t.ink),
+        Kind::Secondary => (t.surface, t.control_edge, t.ink),
     };
     ui.painter().rect(rect, CornerRadius::ZERO, fill, Stroke::new(1.0, border), egui::StrokeKind::Inside);
     paint_centred(ui, rect, galley, color);
@@ -786,11 +786,11 @@ fn cells_styled<T: PartialEq + Copy>(
     // The hairlines: an outline each when apart; otherwise one outline and a rule between neighbours.
     if gap > 0.0 {
         for r in &rects {
-            ui.painter().rect_stroke(*r, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
+            ui.painter().rect_stroke(*r, CornerRadius::ZERO, t.control_line(), egui::StrokeKind::Inside);
         }
     } else if let (Some(first), Some(last)) = (rects.first(), rects.last()) {
         let p = ui.painter();
-        p.rect_stroke(first.union(*last), CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
+        p.rect_stroke(first.union(*last), CornerRadius::ZERO, t.control_line(), egui::StrokeKind::Inside);
         let (top, bottom) = (first.top(), first.bottom());
         for r in rects.iter().skip(1) {
             let x = if rtl { r.right() } else { r.left() };
@@ -1032,7 +1032,7 @@ pub fn glyph_button(ui: &mut Ui, glyph: Glyph, tip: &str) -> Response {
     if hovered {
         p.rect_filled(rect, CornerRadius::ZERO, t.invert_bg);
     } else {
-        p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
+        p.rect_stroke(rect, CornerRadius::ZERO, t.control_line(), egui::StrokeKind::Inside);
     }
     let c = if hovered { t.invert_fg } else { t.muted };
     paint_glyph(p, rect, glyph, c);
@@ -1052,7 +1052,7 @@ pub fn pin_button(ui: &mut Ui, pinned: bool, tip: &str) -> Response {
     } else if pinned {
         p.rect_stroke(rect, CornerRadius::ZERO, Stroke::new(1.0, t.accent), egui::StrokeKind::Inside);
     } else {
-        p.rect_stroke(rect, CornerRadius::ZERO, t.hairline(), egui::StrokeKind::Inside);
+        p.rect_stroke(rect, CornerRadius::ZERO, t.control_line(), egui::StrokeKind::Inside);
     }
     let c = if hovered {
         t.invert_fg

@@ -50,9 +50,9 @@ if grep -q 'pub const COMMUNITY_LINKS: bool = false;' crates/core/src/gradespace
   ok "no community chat or social links (tray included)"; else bad "upstream's Discord or social links are still offered"; fi
 if grep -q 'pub const SOCIAL: \[(&str, &str); 0\] = \[\];' crates/core/src/catalog.rs; then ok "no social accounts listed"; else bad "crates/core/src/catalog.rs still lists social accounts"; fi
 
-# 5. Looking up our apps' releases is the only network feature that is on.
-if grep -q 'pub const NETWORK: bool = false;' crates/core/src/gradespace.rs && [ "$(grep 'bool = true;' crates/core/src/gradespace.rs)" = 'pub const RELEASE_CHECKS: bool = true;' ]; then
-  ok "network switches are off, except release checks"; else bad "crates/core/src/gradespace.rs turns another network feature on"; fi
+# 5. Looking up and installing our own releases are the only network features that are on.
+if grep -q 'pub const NETWORK: bool = false;' crates/core/src/gradespace.rs && [ "$(grep 'bool = true;' crates/core/src/gradespace.rs | sort | tr -d '\n')" = 'pub const RELEASE_CHECKS: bool = true;pub const SELF_UPDATE: bool = true;' ]; then
+  ok "network switches are off, except our own releases"; else bad "crates/core/src/gradespace.rs turns another network feature on"; fi
 if grep -q 'ureq' crates/core/Cargo.toml; then bad "crates/core's build script can reach the network again"; else ok "the build fetches nothing"; fi
 
 # 6. The Mac bundle is ours, and the packaging script builds the bundle the plist describes.

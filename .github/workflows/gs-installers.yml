@@ -5,7 +5,7 @@ name: Gradespace installers (unsigned, for checking)
 on:
   push:
     branches: [gradespace, windows-build]
-    paths: ["packaging/**", "assets/app-icon/**", "crates/native/**", "Cargo.toml", "Cargo.lock", ".github/workflows/gs-installers.yml"]
+    paths: ["packaging/**", "assets/app-icon/**", "crates/**", ".gitattributes", "Cargo.toml", "Cargo.lock", ".github/workflows/gs-installers.yml"]
   workflow_dispatch:
 
 permissions:

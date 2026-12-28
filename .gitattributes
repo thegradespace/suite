@@ -3,3 +3,7 @@
 # The real release signature fixture is checked over its exact bytes.
 /crates/native/tests/fixtures/linux-release-signed/* -text
 /crates/native/assets/linux-release-signing-key.asc -text
+# Gradespace's own signed app list, and upstream's test copy, are checked over their exact bytes too.
+/crates/core/assets/catalog/launcher-catalog.toml* -text
+/crates/core/assets/launcher-catalog-public-key.pem -text
+/crates/core/tests/fixtures/upstream-catalog/* -text

@@ -13,7 +13,7 @@
 //! change once the prompt is up. Nothing it acts on is read from a file the person's account can
 //! write. The helper ([`finish`]) then trusts only what it checks itself:
 //! - each package is opened so nobody can change, move or delete it, hashed, and copied only when
-//!   it has the checksum on the command line, into a new folder under `Program Files\ArtCraft`
+//!   it has the checksum on the command line, into a new folder under `Program Files\Gradespace`
 //!   ([`runs_base`]), where ordinary accounts can read but neither add, change nor delete files;
 //! - each copy must carry the same Authenticode publisher as the helper, chain to the pinned
 //!   root, and be a package of the app it replaces ([`identity`](super::identity));
@@ -44,7 +44,7 @@ pub const FLAG: &str = "--elevated-windows-installer";
 /// The installer helper's file name, in the launcher's own folder.
 pub const HELPER: &str = "artcraft-launcher-helper.exe";
 
-/// The folder in `Program Files\ArtCraft` that holds each run's folder.
+/// The folder in `Program Files\Gradespace` that holds each run's folder.
 const RUNS: &str = "Launcher installer runs";
 /// Each run's folder is this followed by the run id.
 const RUN_PREFIX: &str = "artcraft-launcher-elevated-";
@@ -349,12 +349,12 @@ fn same_publisher(ours: &Signer, theirs: &Signer) -> bool {
 #[cfg(windows)]
 pub(super) fn signed_like(reference: &Path, file: &Path) -> Result<(), String> {
     let signer = |path: &Path| verifysign::verify_file(path).map(|s| Signer { subject: s.subject_name(), issuer: s.issuer_name() });
-    let ours = signer(reference).map_err(|e| format!("this copy of ArtCraft Launcher isn't signed ({e}), so it can't install for all users"))?;
+    let ours = signer(reference).map_err(|e| format!("this copy of Gradespace Suite isn't signed ({e}), so it can't install for all users"))?;
     let theirs = signer(file).map_err(|e| format!("{} isn't signed ({e})", file.display()))?;
-    if same_publisher(&ours, &theirs) { Ok(()) } else { Err(format!("{} isn't signed by ArtCraft Launcher's publisher", file.display())) }
+    if same_publisher(&ours, &theirs) { Ok(()) } else { Err(format!("{} isn't signed by Gradespace Suite's publisher", file.display())) }
 }
 
-/// `Program Files\ArtCraft\Launcher installer runs`, with Program Files from Windows rather than
+/// `Program Files\Gradespace\Launcher installer runs`, with Program Files from Windows rather than
 /// the environment. Not ProgramData: ordinary accounts may add files to any folder there, even one
 /// an administrator made, so they could plant a run's log or result before the helper writes it.
 /// Program Files lets them only read, and its folders hold nothing a run doesn't write.
@@ -364,7 +364,11 @@ fn runs_base() -> Result<PathBuf, String> {
     let path = SHGetKnownFolderPath(&co::KNOWNFOLDERID::ProgramFiles, co::KF::DEFAULT, None)
         .map(PathBuf::from)
         .map_err(|e| format!("couldn't find the Program Files folder ({e})"))?;
-    if path.is_absolute() { Ok(path.join("ArtCraft").join(RUNS)) } else { Err("couldn't find the Program Files folder".into()) }
+    if path.is_absolute() {
+        Ok(path.join(artcraft_launcher_core::gradespace::WINDOWS_SUITE_DIR).join(RUNS))
+    } else {
+        Err("couldn't find the Program Files folder".into())
+    }
 }
 
 /// Why an all-users downgrade of `app` can't go through the helper, said before any prompt rather
@@ -374,7 +378,7 @@ fn runs_base() -> Result<PathBuf, String> {
 pub(super) fn refusal(app: &CraftApp) -> Option<String> {
     (app.kind != AppKind::Official).then(|| {
         format!(
-            "ArtCraft Launcher can't install an older version of {} for all users, because {}'s packages aren't signed by ArtCraft Launcher's publisher. Nothing was changed. Use the version's installer from {}'s release page instead.",
+            "Gradespace Suite can't install an older version of {} for all users, because {}'s packages aren't signed by Gradespace Suite's publisher. Nothing was changed. Use the version's installer from {}'s release page instead.",
             app.name, app.name, app.name
         )
     })

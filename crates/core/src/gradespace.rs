@@ -29,6 +29,21 @@ pub const BUNDLE_ID: &str = "com.gradespace.suite";
 /// files: "Gradespace Suite" on macOS and Windows, "gradespace-suite" elsewhere. Upstream's
 /// ("ArtCraft Launcher") is left alone, so the two can sit side by side.
 pub const DATA_DIR: &str = if cfg!(any(target_os = "macos", target_os = "windows")) { "Gradespace Suite" } else { "gradespace-suite" };
+/// The folder our Windows installers put every app under, in Program Files or the account's own
+/// Programs folder (`Gradespace\\Gradespace Write`).
+pub const WINDOWS_SUITE_DIR: &str = "Gradespace";
+/// The Windows program (without `.exe`) of our app `id`. Our installers keep upstream's program
+/// names, which differ from the ids our releases and the app list use.
+pub fn windows_program(id: &str) -> Option<&'static str> {
+    match id {
+        "write" => Some("wordcraft"),
+        "sheets" => Some("gridcraft"),
+        "slides" => Some("deckcraft"),
+        "pdf" => Some("pdfcraft"),
+        "video" => Some("filmcraft"),
+        _ => None,
+    }
+}
 /// The folder beside a portable copy that holds its files.
 pub const PORTABLE_DATA_DIR: &str = "GradespaceSuiteData";
 /// The product token of the Suite's HTTP User-Agent (`Gradespace-Suite/<version>`).

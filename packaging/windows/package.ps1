@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Build, sign and package ArtCraft Launcher for Windows.
+  Build, sign and package Gradespace Suite for Windows.
 
 .DESCRIPTION
   Produces, in $env:DIST (default: dist/release):
@@ -34,7 +34,7 @@ $Pkg = 'artcraft-launcher'          # cargo package and binary
 $Helper = 'artcraft-launcher-helper' # the installer helper, the only program that runs elevated
 $GatewayPkg = 'artcraft-launcher-mcp' # cargo package of the shipped craft-ai-mcp gateway
 $GatewayExe = 'craft-ai-mcp.exe'
-$AppName = 'ArtCraft Launcher'      # display name
+$AppName = 'Gradespace Suite'      # display name
 
 function Invoke-Native([string] $What, [scriptblock] $Block) {
   Write-Output "==> $What"
@@ -137,19 +137,18 @@ Copy-Item (Join-Path $Bin $GatewayExe) $Stage
 & (Join-Path $PSScriptRoot 'sign.ps1') (Join-Path $Stage $GatewayExe)
 
 # ---- MSI ---------------------------------------------------------------------------------------
-# The setup wizard's art, drawn here (System.Drawing) in getartcraft.com's style so the MSI shows
-# ArtCraft rather than WiX's stock bitmaps. Both must be 24-bit BMPs:
+# The setup wizard's art, drawn here (System.Drawing) so the MSI shows
+# Gradespace Suite rather than WiX's stock bitmaps. Both must be 24-bit BMPs:
 #   - dialog, 493x312: the Welcome and Finish pages' backdrop. Their text sits on the right, so
-#     that stays white; the left panel is ours: the blue ArtCraft mark, the white wordmark, a mono
-#     "Launcher" label and the Craft apps' icons in a hairline grid.
+#     that stays white; the left panel is ours: the Suite mark, the white wordmark and our apps'
+#     icons in a hairline grid.
 #   - banner, 493x58: across the top of the inner pages. The page title is drawn over its left
 #     side, so that stays white; the right end is a dark cell with the mark.
 # The Gradespace Suite icon and wordmark come from scripts/gs-icons.py.
 function New-InstallerArt([string] $BannerOut, [string] $DialogOut) {
   Add-Type -AssemblyName System.Drawing
-  $ink = [System.Drawing.ColorTranslator]::FromHtml('#121316')
-  $accent = [System.Drawing.ColorTranslator]::FromHtml('#2d81ff')
-  $muted = [System.Drawing.Color]::FromArgb(153, 242, 241, 238)
+  $ink = [System.Drawing.ColorTranslator]::FromHtml('#0f1120')
+  $accent = [System.Drawing.ColorTranslator]::FromHtml('#4f8cff')
   $line = [System.Drawing.Color]::FromArgb(38, 242, 241, 238)
   # Official apps in the signed catalog's order. Limit the art to its five-row grid.
   $apps = @(Get-Content -LiteralPath (Join-Path $CatalogOutputDir 'installer-apps.txt') | Select-Object -First 20)
@@ -164,10 +163,6 @@ function New-InstallerArt([string] $BannerOut, [string] $DialogOut) {
     }
     [System.Drawing.Image]::FromFile($icon)
   }
-  # The site's label face; GDI+ draws a variable font at its default instance (Regular).
-  $fonts = New-Object System.Drawing.Text.PrivateFontCollection
-  $fonts.AddFontFile((Join-Path $Root 'assets\fonts\GeistMono-Variable.ttf'))
-  $labelFont = New-Object System.Drawing.Font $fonts.Families[0], 9, ([System.Drawing.FontStyle]::Regular), ([System.Drawing.GraphicsUnit]::Pixel)
   try {
     foreach ($spec in @(@($BannerOut, 493, 58), @($DialogOut, 493, 312))) {
       $bmp = New-Object System.Drawing.Bitmap $spec[1], $spec[2], ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
@@ -189,14 +184,6 @@ function New-InstallerArt([string] $BannerOut, [string] $DialogOut) {
           $g.FillRectangle($stripe, 162, 0, 2, 312)
           $g.DrawImage($mark, 16, 18, 44, 44)
           $g.DrawImage($wordmark, 22, 74, 120, [int](120 * $wordmark.Height / $wordmark.Width))
-          # "LAUNCHER" in mono capitals, spaced like the site's labels (0.15 em).
-          $brush = New-Object System.Drawing.SolidBrush $muted
-          $x = 22.0
-          foreach ($ch in 'LAUNCHER'.ToCharArray()) {
-            $g.DrawString([string]$ch, $labelFont, $brush, $x, 94, [System.Drawing.StringFormat]::GenericTypographic)
-            $x += $g.MeasureString([string]$ch, $labelFont, 100, [System.Drawing.StringFormat]::GenericTypographic).Width + 1.35
-          }
-          $brush.Dispose()
           # The suite apps in four columns of 30 px cells: x=22..142, y=118..268.
           $pen = New-Object System.Drawing.Pen $line, 1
           $left = 22; $top = 118; $cell = 30; $columns = 4
@@ -213,7 +200,7 @@ function New-InstallerArt([string] $BannerOut, [string] $DialogOut) {
       $bmp.Dispose()
     }
   } finally {
-    $labelFont.Dispose(); $fonts.Dispose(); $mark.Dispose(); $wordmark.Dispose()
+    $mark.Dispose(); $wordmark.Dispose()
     $icons | ForEach-Object { $_.Dispose() }
   }
 }

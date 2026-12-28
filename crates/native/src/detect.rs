@@ -1,7 +1,7 @@
 //! Finding Craft Apps that are already installed, however they got there.
 //!
 //! - macOS: `<App>.app` in `/Applications` or `~/Applications`, read from its `Info.plist`.
-//! - Windows: the Windows Installer's uninstall entries (`Learning Machines LLC`), and portable
+//! - Windows: the Windows Installer's uninstall entries (`Gradespace Ltd`), and portable
 //!   copies the launcher unpacked.
 //! - Linux: AppImages in `~/Applications` (where the launcher and AppImageLauncher put them),
 //!   `~/AppImages` (Gear Lever) and `~/.local/bin`, Debian/RPM packages, Flatpaks, and tarball
@@ -10,7 +10,7 @@
 
 use std::path::{Path, PathBuf};
 
-use artcraft_launcher_core::{CraftApp, InstallSource, Installed, version};
+use artcraft_launcher_core::{CraftApp, InstallSource, Installed, gradespace, version};
 
 use crate::manifest::Manifest;
 
@@ -132,7 +132,7 @@ pub(crate) fn appimage_version(name: &str, stems: &[&str]) -> Option<Option<Stri
 /// Who our Windows Installer packages name as their publisher. A community app's names its own
 /// ([`CraftApp::msi_publisher`]).
 #[cfg_attr(not(windows), allow(dead_code))]
-const PUBLISHER: &str = "Learning Machines LLC";
+const PUBLISHER: &str = gradespace::COMPANY;
 
 /// Whether an uninstall entry's `DisplayName` and `Publisher` are `app`'s, under any name its
 /// installers have registered.
@@ -142,24 +142,31 @@ fn is_installer_entry(app: &CraftApp, display_name: &str, publisher: &str) -> bo
 }
 
 /// Where a Windows install of `app` may keep its exe, in the order to try: the entry's
-/// `InstallLocation`, then `<App>` under each install root (the `ArtCraft` suite folder first, then the
+/// `InstallLocation`, then `<App>` under each install root (the `Gradespace` suite folder first, then the
 /// root itself, for Program Files and the per-user Programs folder) for each name the app has had,
 /// and in each folder `<stem>.exe` for each stem, current first. Doesn't touch the disk.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn exe_candidates(app: &CraftApp, location: Option<&Path>, program_files: &[PathBuf]) -> Vec<PathBuf> {
     let in_program_files = program_files.iter().flat_map(|root| app.names().map(move |n| root.join(n)));
     let dirs = location.map(Path::to_path_buf).into_iter().chain(in_program_files);
-    dirs.flat_map(|d| app.stems().map(move |s| d.join(format!("{s}.exe")))).collect()
+    dirs.flat_map(|d| program_stems(app).map(move |s| d.join(format!("{s}.exe")))).collect()
 }
 
-/// The folder under `ArtCraft` that the MSI installs to when it is not the display name: the launcher
-/// installs to `ArtCraft\Launcher`, the apps to `ArtCraft\<App>`.
+/// The names (without `.exe`) `app`'s Windows program may have: its asset stems, then the program
+/// name our installer keeps from upstream (`wordcraft` for Gradespace Write).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn program_stems(app: &CraftApp) -> impl Iterator<Item = &'static str> + '_ {
+    app.stems().chain(gradespace::windows_program(app.id))
+}
+
+/// The folder the Suite's own MSI installs to: `Gradespace\Gradespace Suite`, beside the apps'
+/// `Gradespace\<App>`.
 #[cfg_attr(not(windows), allow(dead_code))]
 fn suite_folders(app: &CraftApp, roots: &[PathBuf]) -> Vec<PathBuf> {
     if app.id != artcraft_launcher_core::catalog::LAUNCHER_ID {
         return Vec::new();
     }
-    roots.iter().map(|root| root.join("ArtCraft").join("Launcher")).collect()
+    roots.iter().map(|root| root.join(gradespace::WINDOWS_SUITE_DIR).join(gradespace::PRODUCT)).collect()
 }
 
 /// The registry keys an MSI records its install folder in (value `InstallDir`). The launcher's package
@@ -273,7 +280,9 @@ pub mod windows {
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY};
     use winreg::{HKEY, RegKey};
 
-    use super::{CraftApp, InstallSource, Installed, exe_candidates, install_dir_keys, is_installer_entry, suite_folders, version};
+    use super::{
+        CraftApp, InstallSource, Installed, exe_candidates, gradespace, install_dir_keys, is_installer_entry, program_stems, suite_folders, version,
+    };
 
     const UNINSTALL: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
 
@@ -412,13 +421,13 @@ pub mod windows {
 
     /// The app's exe for one uninstall record, found only in the scope of the copy it names
     /// (`registered_root`): the recorded folder first, then `App Paths` in that scope's hive and
-    /// registry view, then the usual folders for that scope (`ArtCraft` suite folder first, then the bare root, for older installs). A
+    /// registry view, then the usual folders for that scope (`Gradespace` suite folder first, then the bare root, for older installs). A
     /// per-machine entry therefore never stands in for a per-user record, or the other way round.
     fn exe_path(app: &CraftApp, location: Option<PathBuf>, hive: HKEY, flags: u32) -> Option<PathBuf> {
         if let Some(found) = exe_candidates(app, location.as_deref(), &[]).into_iter().find(|p| p.exists()) {
             return Some(found);
         }
-        for stem in app.stems() {
+        for stem in program_stems(app) {
             let app_paths = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{stem}.exe");
             if let Ok(key) = RegKey::predef(hive).open_subkey_with_flags(&app_paths, KEY_READ | flags)
                 && let Ok(path) = key.get_value::<String, _>("")
@@ -447,11 +456,11 @@ pub mod windows {
     }
 
     /// Where the exe may be under the given install roots, best first: the launcher's own folder, then
-    /// the `ArtCraft` suite folder of each root, then the bare roots (older installs). Not checked on
+    /// the `Gradespace` suite folder of each root, then the bare roots (older installs). Not checked on
     /// disk.
     fn candidates_in_roots(app: &CraftApp, roots: &[PathBuf]) -> Vec<PathBuf> {
         let mut out: Vec<PathBuf> = suite_folders(app, roots).iter().flat_map(|dir| exe_candidates(app, Some(dir), &[])).collect();
-        let mut dirs: Vec<PathBuf> = roots.iter().map(|root| root.join("ArtCraft")).collect();
+        let mut dirs: Vec<PathBuf> = roots.iter().map(|root| root.join(gradespace::WINDOWS_SUITE_DIR)).collect();
         dirs.extend(roots.iter().cloned());
         out.extend(exe_candidates(app, None, &dirs));
         out
@@ -1230,31 +1239,47 @@ mod tests {
         );
     }
 
-    const LEARNING_MACHINES: &str = "Learning Machines LLC";
+    const OURS: &str = "Gradespace Ltd";
 
     fn roots() -> Vec<PathBuf> {
         vec![PathBuf::from(r"C:\Program Files"), PathBuf::from(r"C:\Program Files (x86)")]
     }
 
     #[test]
+    fn our_apps_programs_are_found_under_the_names_our_installers_give_them() {
+        for (id, name, program) in [
+            ("write", "Gradespace Write", "wordcraft.exe"),
+            ("sheets", "Gradespace Sheets", "gridcraft.exe"),
+            ("slides", "Gradespace Slides", "deckcraft.exe"),
+            ("pdf", "Gradespace PDF", "pdfcraft.exe"),
+            ("video", "Gradespace Video", "filmcraft.exe"),
+        ] {
+            let app = CraftApp { id, name, former_ids: &[], former_names: &[], msi_publisher: None, ..artcraft_launcher_core::catalog::LAUNCHER };
+            let folder = PathBuf::from("root").join("Gradespace").join(name);
+            assert!(exe_candidates(&app, Some(&folder), &[]).contains(&folder.join(program)), "{name}");
+            assert!(is_installer_entry(&app, name, "Gradespace Ltd"), "{name}");
+        }
+    }
+
+    #[test]
     fn pdfcraft_matches_its_former_printcraft_installer_name() {
         let pdf = CraftApp::by_id("pdfcraft").unwrap();
-        assert!(is_installer_entry(pdf, "PrintCraft", LEARNING_MACHINES), "a PrintCraft entry from {LEARNING_MACHINES} should be PdfCraft's");
+        assert!(is_installer_entry(pdf, "PrintCraft", OURS), "a PrintCraft entry from {OURS} should be PdfCraft's");
     }
 
     #[test]
     fn pdfcraft_still_matches_its_own_installer_name() {
         let pdf = CraftApp::by_id("pdfcraft").unwrap();
-        assert!(is_installer_entry(pdf, "PdfCraft", LEARNING_MACHINES));
+        assert!(is_installer_entry(pdf, "PdfCraft", OURS));
     }
 
     #[test]
     fn printcraft_entries_match_nothing_else() {
         let pdf = CraftApp::by_id("pdfcraft").unwrap();
         assert!(!is_installer_entry(pdf, "PrintCraft", "Some Other Publisher"));
-        assert!(!is_installer_entry(pdf, "PhotoCraft", LEARNING_MACHINES));
+        assert!(!is_installer_entry(pdf, "PhotoCraft", OURS));
         for a in SUITE.iter().filter(|a| a.id != "pdfcraft") {
-            assert!(!is_installer_entry(a, "PrintCraft", LEARNING_MACHINES), "PrintCraft matched {}", a.name);
+            assert!(!is_installer_entry(a, "PrintCraft", OURS), "PrintCraft matched {}", a.name);
         }
     }
 
@@ -1262,7 +1287,7 @@ mod tests {
     fn solidcraft_matches_its_own_installer_publisher_only() {
         let sc = CraftApp::by_id("solidcraft").unwrap();
         assert!(is_installer_entry(sc, "SolidCraft", "SolidCraft contributors"));
-        assert!(!is_installer_entry(sc, "SolidCraft", LEARNING_MACHINES));
+        assert!(!is_installer_entry(sc, "SolidCraft", OURS));
         assert!(!is_installer_entry(CraftApp::by_id("cadcraft").unwrap(), "CADCraft", "SolidCraft contributors"));
     }
 
@@ -1286,7 +1311,7 @@ mod tests {
         let roots = roots();
         let location = PathBuf::from(r"D:\Apps\Somewhere");
         for a in SUITE.iter().filter(|a| a.former_ids.is_empty() && a.former_names.is_empty()) {
-            let publisher = a.msi_publisher.unwrap_or(LEARNING_MACHINES);
+            let publisher = a.msi_publisher.unwrap_or(OURS);
             assert!(is_installer_entry(a, a.name, publisher), "{}", a.name);
             assert!(!is_installer_entry(a, a.name, "Some Other Publisher"), "{}", a.name);
             assert!(!is_installer_entry(a, &a.name.to_lowercase(), publisher), "{}", a.name);
@@ -1345,7 +1370,7 @@ mod tests {
     fn an_exe_in_the_suite_folder_of_any_root_is_found() {
         let dir = tempfile::tempdir().unwrap();
         let deck = CraftApp::by_id("deckcraft").unwrap();
-        let folder = dir.path().join("ArtCraft").join("DeckCraft");
+        let folder = dir.path().join("Gradespace").join("DeckCraft");
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("deckcraft.exe"), "x").unwrap();
         assert_eq!(windows::exe_in_roots(deck, vec![dir.path().to_path_buf()]), Some(folder.join("deckcraft.exe")));
@@ -1391,7 +1416,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let deck = CraftApp::by_id("deckcraft").unwrap();
         let (a, b) = (dir.path().join("a"), dir.path().join("b"));
-        let exes: Vec<PathBuf> = [&a, &b].iter().map(|r| r.join("ArtCraft").join("DeckCraft").join("deckcraft.exe")).collect();
+        let exes: Vec<PathBuf> = [&a, &b].iter().map(|r| r.join("Gradespace").join("DeckCraft").join("deckcraft.exe")).collect();
         for exe in &exes {
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(exe, "x").unwrap();
@@ -1402,9 +1427,9 @@ mod tests {
     }
 
     #[test]
-    fn the_launcher_msi_installs_to_artcraft_launcher_and_the_apps_do_not() {
+    fn the_suite_msi_installs_beside_the_apps_in_the_gradespace_folder() {
         let roots = roots();
-        let want: Vec<PathBuf> = roots.iter().map(|root| root.join("ArtCraft").join("Launcher")).collect();
+        let want: Vec<PathBuf> = roots.iter().map(|root| root.join("Gradespace").join("Gradespace Suite")).collect();
         assert_eq!(suite_folders(&artcraft_launcher_core::catalog::LAUNCHER, &roots), want);
         let photo = CraftApp::by_id("photocraft").unwrap();
         assert!(suite_folders(photo, &roots).is_empty());
@@ -1414,7 +1439,7 @@ mod tests {
     fn the_launcher_records_its_folder_under_the_publisher_key() {
         assert_eq!(
             install_dir_keys(&artcraft_launcher_core::catalog::LAUNCHER),
-            [r"SOFTWARE\Gradespace Suite".to_string(), format!(r"SOFTWARE\{LEARNING_MACHINES}\Gradespace Suite")]
+            [r"SOFTWARE\Gradespace Suite".to_string(), format!(r"SOFTWARE\{OURS}\Gradespace Suite")]
         );
         let photo = CraftApp::by_id("photocraft").unwrap();
         assert_eq!(install_dir_keys(photo), [r"SOFTWARE\PhotoCraft".to_string()]);

@@ -1,8 +1,8 @@
 {
   "id": "artcraft-launcher",
-  "name": "ArtCraft Launcher",
+  "name": "Gradespace Suite",
   "mode": "perUser",
-  "upgradeCode": "1AC08DBF-D4CF-4BA4-A81E-CAA5C1004974",
+  "upgradeCode": "FCF25465-B9F0-4B9A-BB06-11F62B62319B",
   "sources": [
     "artcraft-launcher.wxs"
   ],
@@ -23,13 +23,13 @@
   "registry": [
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Gradespace Ltd\\Gradespace Suite",
       "InstallDir",
       "[INSTALLFOLDER]"
     ],
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Gradespace Ltd\\Gradespace Suite",
       "DesktopShortcutChoice",
       "[DESKTOPSHORTCUTCHOICE]"
     ],
@@ -41,13 +41,13 @@
     ],
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Gradespace Ltd\\Gradespace Suite",
       "StartMenuShortcut",
       "#1"
     ],
     [
       "1",
-      "Software\\Learning Machines LLC\\ArtCraft Launcher",
+      "Software\\Gradespace Ltd\\Gradespace Suite",
       "DesktopShortcut",
       "#1"
     ]

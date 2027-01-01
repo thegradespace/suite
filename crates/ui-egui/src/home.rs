@@ -6,6 +6,7 @@
 use std::path::Path;
 
 use artcraft_launcher_core::convert::Tool;
+use artcraft_launcher_core::gradespace;
 use artcraft_launcher_core::protocol::{Command, JobPhase};
 use egui::{Rect, RichText, Sense, Stroke, Ui, vec2};
 
@@ -25,6 +26,9 @@ fn day_text(secs: i64) -> String {
 pub(crate) fn tab() -> (&'static str, &'static str) {
     (tl!("Home"), tl!("New documents, recent files and converting"))
 }
+
+/// Where a tip is left: the same page every Gradespace app opens.
+const TIP_URL: &str = "https://thegradespace.com/suite/support";
 
 /// How often the recent list looks again at which of its files are still there.
 const RECHECK_SECS: f64 = 3.0;
@@ -203,6 +207,8 @@ impl LauncherUi {
         self.recent_files(ui);
         ui.add_space(28.0);
         self.drop_strip(ui, host);
+        ui.add_space(12.0);
+        self.support_strip(ui);
         ui.add_space(28.0);
     }
 
@@ -556,6 +562,37 @@ impl LauncherUi {
             self.settings.recent_files.retain(|f| f.path != path);
             self.recent_missing.1.remove(&path);
         }
+    }
+
+    /// A star on GitHub, or a tip: the two ways to support the apps, which are all free.
+    fn support_strip(&mut self, ui: &mut Ui) {
+        let t = Tokens::get(ui.ctx());
+        egui::Frame::new().fill(t.surface).stroke(Stroke::new(1.0, t.line)).corner_radius(8.0).inner_margin(egui::Margin::symmetric(18, 14)).show(
+            ui,
+            |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    if let Some(icon) = crate::icons::glyph("star") {
+                        ui.add(egui::Image::new(icon).fit_to_exact_size(egui::Vec2::splat(16.0)).tint(t.accent_ink));
+                        ui.add_space(6.0);
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if widgets::button(ui, tl!("Leave a tip"), Kind::Secondary, 0.0).clicked() {
+                            widgets::open_external_link(ui.ctx(), TIP_URL);
+                        }
+                        if widgets::button(ui, tl!("Star on GitHub"), Kind::Secondary, 0.0).clicked() {
+                            widgets::open_external_link(ui.ctx(), &format!("https://github.com/{}", gradespace::LAUNCHER_REPO));
+                        }
+                        ui.add_space(8.0);
+                        ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            ui.label(RichText::new(tl!("Support Gradespace")).family(theme::semibold()).color(t.ink_strong));
+                            let words = tl!("Every app here is free. A star or a tip helps us keep improving them.");
+                            ui.add(egui::Label::new(RichText::new(words).color(t.muted)).truncate());
+                        });
+                    });
+                });
+            },
+        );
     }
 
     /// The strip at the foot of the page: drop a file anywhere, or choose one.

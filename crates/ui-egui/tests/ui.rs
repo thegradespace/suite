@@ -9381,6 +9381,18 @@ fn gradespace_offers_install_and_update_for_its_own_apps_and_nothing_from_the_co
     assert!(gs.h.query_by_label("Proxy").is_none());
 }
 
+/// Home's last row asks for a star or a tip, and each button opens its page.
+#[test]
+fn gradespace_home_links_to_a_star_and_a_tip() {
+    for (label, url) in [("Star on GitHub", "https://github.com/thegradespace/suite"), ("Leave a tip", "https://thegradespace.com/suite/support")] {
+        let mut gs = gradespace(Settings::default());
+        gs.h.get_by_label(label).scroll_to_me();
+        gs.h.run_steps(4);
+        snapshot(&mut gs.h, "home-support");
+        assert_eq!(click_nth_opens(&mut gs.h, label, 0).as_deref(), Some(url), "{label}");
+    }
+}
+
 #[test]
 fn gradespace_has_a_work_and_a_create_side_on_home_and_on_the_apps_page() {
     let mut gs = gradespace(Settings::default());
